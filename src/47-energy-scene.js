@@ -162,7 +162,9 @@ const DACH = `M${dx(-1, 80)} 80H${dx(1, 80)}L${dx(1, 424)} 424H400V500H${dx(-1, 
 const ZIEGEL = [102, 126, 151, 177, 204, 232, 261, 291, 322, 354, 387, 421, 456, 491].map((y) => `M${dx(-1, y)} ${y}H${y > 424 ? 400 : dx(1, y)}`).join('') + Array.from({ length: 27 }, (_, i) => -0.963 + i * 0.0741).map((u) => { const e = M0 + u * hb(500) < 400 ? 500 : 424; return `M${dx(u, 80)} 80L${dx(u, e)} ${e}`; }).join('');
 const bank = (x, y, w) => R(x - 7, y, w + 14, 8, '#eef2f9', 'rx="2"') + R(x - 5, y + 8, w + 10, 4, '#0d1a3a', 'opacity=".15"');
 const SCH = [[138, 532, 188, 104], [472, 458, 116, 108], [768, 458, 244, 128], [690, 458, 78, 198], [522, 212, 82, 88], [624, 212, 82, 88]];
-const EIG = { s: 0.4, cx: 599, base: 680, top: 76, sol: [1034, 224], pill: 373, chim: [905, 36],
+const EIG = { s: 0.4, cx: 599, base: 680, top: 76, hit: [0, 1152], sol: [1034, 224], px: 614, pill: 373, chim: [905, 36],
+  li: [[231, 584, 75], [530, 512, 70], [850, 540, 105], [614, 256, 75]],
+  xm: { ketten: [[36, 509, 400, 509], [404, 431, 1160, 431], [484, 195, 744, 195, 3]], bogen: [890, 578, 110], sterne: [[563, 254, 22], [665, 254, 22]] },
   win: (f) => SCH.map(([x, y, w, h]) => fen(x, y, w, h, DK, f)).join(''),
   body: (pv) => `<defs><linearGradient id="vor" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0d1a3a" stop-opacity=".32"/><stop offset="1" stop-color="#0d1a3a" stop-opacity="0"/></linearGradient><linearGradient id="dch" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#46547a"/><stop offset="1" stop-color="#34415f"/></linearGradient></defs>
     ${R(884, 34, 42, 60, '#66718a')}${R(878, 28, 54, 10, '#4c5b7e', 'rx="3"')}<rect class="snw" x="878" y="20" width="54" height="11" rx="5"/>
@@ -175,6 +177,10 @@ const EIG = { s: 0.4, cx: 599, base: 680, top: 76, sol: [1034, 224], pill: 373, 
     ${EIG.win('url(#gl)')}${R(757, 556, 5, 26, '#eef2f9', 'rx="2"')}${bank(138, 640, 188)}${bank(472, 570, 116)}${R(772, 590, 247, 8, '#eef2f9', 'rx="2"')}${R(772, 598, 245, 4, '#0d1a3a', 'opacity=".15"')}${bank(522, 304, 184)}
     ${SCH.map(([x, y, w, h]) => { const b = Math.min(w, h * 1.3), k = b * 0.5; return `<path d="M${x + 9} ${y + h - 6}l${k}-${h - 12}h${b * 0.2}l-${k} ${h - 12}z" fill="#fff" opacity=".26"/>`; }).join('')}
     <path d="M680 658H778L784 670H674Z" fill="#c9d2e2"/>${EnKulisse.EIS}` };
+// Das gewählte Haus (energy.house), das Landhaus ist der Standard
+const HAEUSER = { landhaus: EIG, ...EnHaus({ R, fen, bank, pvGrid }) };
+let H = EIG;
+const haus = (k) => { H = Object.hasOwn(HAEUSER, k) ? HAEUSER[k] : EIG; };
 const auto = (g) => `<g transform="translate(-930 ${g - 520})">${R(972, 398, 256, 11, '#33405f', 'rx="3"')}${R(982, 409, 7, 111, '#4c5b7e')}${R(1212, 409, 7, 111, '#4c5b7e')}<path class="snw" d="M972 399q8-10 40-7h180q30-3 36 7z"/>${ev(1004, 459, 0.9)}</g>`;
 const ev2 = (x, y, k) => ev(x, y, k).split('#f7f9fd').join('#6f86b8').split('#c6d3e8').join('#50659a');
 // Doppelcarport: Auto 1 hinten, Auto 2 vorne
@@ -190,7 +196,7 @@ const wallbox = (x, y, w, col) => `${R(x, y, 24, 38, '#f4f7fc', 'rx="6" stroke="
 const EIN = { grid: 402, water: 440, gas: 478, solar: 694, battery: 656, car: 618, car2: 580 }, MX = 96, BX = 818, SX = 780; // Leitung und Speicher dicht am Haus, davor bleibt bis zum Carport Platz für die Tonnen
 const UP = 30; // Abstand der untersten Leitung zur Menüleiste
 function lage(two) {
-  const g = (two ? 496 : 502) - UP, H = EIG, tx = 542 - H.cx * H.s, ty = g - H.base * H.s;
+  const g = (two ? 496 : 502) - UP, tx = 542 - H.cx * H.s, ty = g - H.base * H.s;
   const D = two ? { grid: 519, water: 561, gas: 603, solar: 519, battery: 553, car: 590, car2: 627 } : { grid: 525, water: 567, gas: 609, solar: 525, battery: 567, car: 609 };
   for (const k in D) D[k] -= UP;
   return { g, D, X: (x) => tx + x * H.s, Y: (y) => ty + y * H.s, inH: `transform="translate(${tx} ${ty}) scale(${H.s})"` };
@@ -198,14 +204,14 @@ function lage(two) {
 const szene = {
   body(m) {
     const { g, inH } = lage(m.cars.length > 1);
-    return `<g transform="translate(${-V.x} 0) scale(${V.w / 1280} 1)">${berge(g)}</g>${mast(MX, g, 236)}<g ${inH}>${EIG.body(m.has.solar)}</g>${m.cars.length > 1 ? auto2(g) : m.cars.length ? `<g transform="translate(1283 0) scale(-1 1)">${m.cars[0] === 'car2' ? auto(g).replace('#f7f9fd', '#6f86b8').replace('#c6d3e8', '#50659a') : auto(g)}</g>` : ''}${ground(g)}${EnKulisse.boden(g)}`;
+    return `<g transform="translate(${-V.x} 0) scale(${V.w / 1280} 1)">${berge(g)}</g>${mast(MX, g, 236)}<g ${inH}>${H.body(m.has.solar)}</g>${m.cars.length > 1 ? auto2(g) : m.cars.length ? `<g transform="translate(1283 0) scale(-1 1)">${m.cars[0] === 'car2' ? auto(g).replace('#f7f9fd', '#6f86b8').replace('#c6d3e8', '#50659a') : auto(g)}</g>` : ''}${ground(g)}${EnKulisse.boden(g)}`;
   },
   lights(m) {
     const { X, Y, inH } = lage(m.cars.length > 1);
-    return `<g ${inH}>${EIG.win('url(#warm)')}</g>${lamp(X(231), Y(584), 75)}${lamp(X(530), Y(512), 70)}${lamp(X(850), Y(540), 105)}${lamp(X(614), Y(256), 75)}`;
+    return `<g ${inH}>${H.win('url(#warm)')}</g>${H.li.map(([x, y, r]) => lamp(X(x), Y(y), r)).join('')}`;
   },
   dyn(m) {
-    const two = m.cars.length > 1, { g, D, X, Y } = lage(two), a = X(EIG.sol[0]) - 8, b = Y(EIG.sol[1]) - 24;
+    const two = m.cars.length > 1, { g, D, X, Y } = lage(two), a = X(H.sol[0]) - 8, b = Y(H.sol[1]) - 24;
     const an = (x, y0, k) => { const d = D[k], t = EIN[k], r = t > x ? 11 : -11; return `M${x} ${y0}V${d - 11}Q${x} ${d} ${x + r} ${d}H${t - r}Q${t} ${d} ${t} ${d - 11}V${g}`; };
     const rein = (k) => `M-400 ${D[k]}H${EIN[k] - 11}Q${EIN[k]} ${D[k]} ${EIN[k]} ${D[k] - 11}V${g}`;
     let s = pipe(an(MX, g, 'grid'), m.exp > 1 ? COL.exp : COL.imp, m.grid, 8);
@@ -228,10 +234,10 @@ const szene = {
     if (m.has.solar) o.solar = [SX, 330 - UP];
     if (m.has.battery) o.battery = [737, D.battery];
     m.cars.forEach((k) => { o[k] = [796, two ? D[k] : D.car]; });
-    const hit = [['home', X(0), Y(EIG.top), 1152 * EIG.s, (EIG.base - EIG.top) * EIG.s], ['grid', MX - 60, g - 236, 120, 236]];
+    const hit = [['home', X(H.hit[0]), Y(H.top), H.hit[1] * H.s, (H.base - H.top) * H.s], ['grid', MX - 60, g - 236, 120, 236]];
     if (m.has.battery) hit.push(['battery', BX - 34, g - 120, 68, 120]);
     m.cars.forEach((k, i) => hit.push(i ? [k, 1100, g - 122, 172, 122] : [k, 985, g - 122, 256, 122]));
-    return { o, hit, g, home: [X(614), Y(EIG.pill)], soc: [BX, g - 120] };
+    return { o, hit, g, home: [X(H.px), Y(H.pill)], soc: [BX, g - 120] };
   },
 };
 
@@ -245,7 +251,7 @@ function bild(k, m, ring, c) {
     gas: () => fuell('M124 2C130 40 172 58 172 102a52 48 0 0 1-104 0C68 78 84 66 90 46 98 58 104 62 108 62 118 46 114 22 124 2Z', [60, 2, 120, 148]),
     grid: () => mast(120, 150, 146).replace(/^<path[^>]*>/, ''),
     solar: () => `<circle cx="188" cy="30" r="20" fill="#ffd447" opacity="${m.s > 1 ? 1 : 0.25}"/>${pvGrid((u, t) => [112 + (u * 2 - 1) * (62 + t * 40), 52 + t * 88], 4, 3)}${R(108, 140, 8, 12, '#8b98b3')}`,
-    home: () => `<g transform="translate(8 14) scale(.2)">${EIG.body(m.has.solar)}</g>` }[k]()}</svg>`;
+    home: () => `<g transform="translate(8 14) scale(.2)">${H.body(m.has.solar)}</g>` }[k]()}</svg>`;
 }
 
 // ---------- Laufwerk: hängt sich an die Seite, zeichnet Himmel und Wetter und hört auf, sobald die Seite weg ist
@@ -291,7 +297,7 @@ function malen(dt, ts) {
   const tn = EnKulisse.ton(), f = [0.27, 0.36, 0.62].map((n, r) => { const v = mixN(n, 1, day) * dim * tn[r]; return [0.3, 0.55, 0.15].map((l, k) => qz(v * (gy * l + (r === k ? 1 - gy : 0)), 50)).join(' ') + ' 0 0'; }).join(' ') + ' 0 0 0 1 0';
   if (sig.tone !== f) { sig.tone = f; el.tone.setAttribute('values', f); }
   drawBack(el.back.getContext('2d'), h, e, t, ts, sc);
-  drawFront(el.front.getContext('2d'), e, t, ts, { ground: sc ? g.g : 740, chimney: sc && [g.X(EIG.chim[0]), g.Y(EIG.chim[1])], gas: m.has.gas ? m.ga || 0 : 0 });
+  drawFront(el.front.getContext('2d'), e, t, ts, { ground: sc ? g.g : 740, chimney: sc && [g.X(H.chim[0]), g.Y(H.chim[1])], gas: m.has.gas ? m.ga || 0 : 0 });
 }
 const still = () => card.cfg.energy.motion === false;
 function step(ts) {
@@ -302,7 +308,7 @@ function step(ts) {
   malen(dt, ts);
 }
 return {
-  WX, szene, bild, pipe, massstab, gasW, wasserW, cabinet, defs: () => SDEF,
+  WX, szene, haus, bild, mini: (k, pv) => `<svg viewBox="0 -80 1200 770">${HAEUSER[k].body(pv)}</svg>`, pipe, massstab, gasW, wasserW, cabinet, defs: () => SDEF,
   sun: SUN,
   offset: () => V,
   after(c, model) {
@@ -317,7 +323,7 @@ return {
       el = { back: f(".ecb"), front: f(".ecf"), svg: f('.esv'), body: f(".ebd"), lights: f(".eli"), xv: f(".exv"), xf: f(".exf"), dyn: f(".edy"), bins: f(".ebn"), tone: f('#tone feColorMatrix') };
     }
     const g = size();
-    const sc = m.design === 'scene', xm = EnWeihnacht.bauen(xmCfg(c), sc, { ...lage(m.cars.length > 1), cars: m.cars.length, two: m.cars.length > 1 });
+    const sc = m.design === 'scene', xm = EnWeihnacht.bauen(xmCfg(c), sc, { ...lage(m.cars.length > 1), cars: m.cars.length, two: m.cars.length > 1, H });
     wetter();
     put('xv', xm.vorn); put('xf', xm.fenster);
     el.back.style.filter = sc ? '' : 'brightness(.8)';

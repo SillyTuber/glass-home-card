@@ -120,7 +120,7 @@ function enLive(c) {
   m.f = {};
   for (const a of ['solar', 'battery', 'grid']) for (const b of ['home', 'car', 'battery', 'grid']) { const w = a === b ? 0 : Math.min(have[a], need[b]); have[a] -= w; need[b] -= w; m.f[a + '_' + b] = w; }
   m.share = ['solar', 'battery', 'grid'].map((a) => (m.h > 0 ? m.f[a + '_home'] / m.h : 0));
-  EnScene.massstab(m);
+  EnScene.massstab(m); EnScene.haus(c.cfg.energy.house);
   return m;
 }
 
@@ -427,6 +427,7 @@ ACTIONS.encap = (c, d) => { const k = c.ui.enCfg, cur = Number(enSlot(c, k).cap)
 ACTIONS.enname = (c, _, el) => enSlotSet(c, c.ui.enCfg, { name: el.value.trim() || undefined });
 ACTIONS.enq = (c, _, el) => { c.ui.enQ = el.value; c.update(); };
 ACTIONS.endesign = (c, design) => { c.setSetting('energy', { ...c.cfg.energy, design }); c.update(true); };
+ACTIONS.enhaus = (c, k) => { c.setSetting('energy', { ...c.cfg.energy, house: k }); c.update(true); };
 ACTIONS.enmotion = (c) => { c.setSetting('energy', { ...c.cfg.energy, motion: c.cfg.energy.motion === false }); c.update(true); };
 ACTIONS.enseason = (c) => { c.setSetting('energy', { ...c.cfg.energy, season: c.cfg.energy.season === false }); c.update(true); };
 
@@ -448,9 +449,11 @@ function enSettings(c) {
     const v = Number(c.cfg.energy[key]) || 0, b = (d, t) => `<button class="rb" data-act="enprice:${key}:${d}">${t}</button>`;
     return `<div class="ar"><div class="ni ${color}">${ic(icon)}</div><div class="nt"><b>${name}</b></div><div class="stp enp">${b(-1, '−1')}${b(-0.1, '−0,1')}${b(-0.01, '−0,01')}<div class="set">${v ? `${nf(v, 2)} ${unit}` : 'Aus'}</div>${b(0.01, '+0,01')}${b(0.1, '+0,1')}${b(1, '+1')}</div></div>`;
   };
+  const haus = Object.hasOwn(HAUS_NAMEN, c.cfg.energy.house || '') ? c.cfg.energy.house : 'landhaus';
   return `<div class="tile stt enset" ${c.in()}>
     <div class="enhd"><div class="cap">Ansicht</div><div class="seg"><div class="si" style="left:${c.cfg.energy.design === 'circles' ? '50%' : '4px'};width:calc(50% - 4px)"></div>
       <button data-act="endesign:scene">Szene</button><button data-act="endesign:circles">Kreise</button></div></div>
+    ${c.cfg.energy.design === 'circles' ? '' : `<div class="cap sub">Haus</div><div class="ehs"><svg width="0" height="0">${EnScene.defs().replace(/<filter.*?<\/filter>/s, '')}</svg>${Object.entries(HAUS_NAMEN).map(([k, n]) => `<button class="${k === haus ? 'on' : ''}" data-act="enhaus:${k}">${EnScene.mini(k, enDevices(c).some((d) => d.role === 'solar' && !d.hide) || !!enSlot(c, 'solar').energy)}<span>${n}</span></button>`).join('')}</div>`}
     <div class="cap sub">Übersicht</div><div class="sg2 enq">${Object.keys(EN_SLOTS).map((k) => enSlotRow(c, k)).join('')}</div>
     <div class="ar"><div class="ni blue">${ic('cloud')}</div><div class="nt"><b>Himmel und Wetter bewegt</b></div><div class="sw${c.cfg.energy.motion === false ? '' : ' on'}" data-act="enmotion"></div></div>
     <div class="ar"><div class="ni greenb">${ic('sparkles')}</div><div class="nt"><b>Landschaft folgt der Jahreszeit</b></div><div class="sw${c.cfg.energy.season === false ? '' : ' on'}" data-act="enseason"></div></div>

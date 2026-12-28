@@ -29,23 +29,23 @@ const paket = (x, y, w, h, c, b) => `<g transform="translate(${x} ${y - h})"><re
 const bogen = (x, y, b) => `<g transform="translate(${x} ${y})"><path d="M${-b / 2} 0a${b / 2} ${b * 0.42} 0 0 1 ${b} 0" fill="none" stroke="#8a5a3c" stroke-width="5"/><path d="M${-b / 2 - 5} 0h${b + 10}" stroke="#8a5a3c" stroke-width="7" stroke-linecap="round"/><path d="M${-b * 0.2} 0v-14l-7 5 7-12 7 12-7-5M${b * 0.2} 0v-14l-7 5 7-12 7 12-7-5M0 0v-20" stroke="#8a5a3c" stroke-width="3" fill="none" stroke-linejoin="round"/></g>`;
 const zacken = (x, y, r, f) => `<path d="M${Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8, q = i % 2 ? r * 0.42 : r * (i % 4 ? 0.8 : 1); return `${(x + Math.sin(a) * q).toFixed(1)} ${(y - Math.cos(a) * q).toFixed(1)}`; }).join('L')}Z" fill="${f}"/>`;
 
-// p: { g, X, Y, inH, cars, two } – liefert Festes vor dem Haus und Fensterschmuck
+// p: { g, X, Y, inH, cars, two, H: Haus } – liefert Festes vor dem Haus und Fensterschmuck
 function bauen(cfg, szene, p) {
   D = heute(cfg);
   if (!D || !szene) { key = ''; L = []; return { vorn: '', fenster: '' }; }
-  const { g, X, Y, inH, cars, two } = p, k = g + '/' + cars, neu = k !== key; key = k;
+  const { g, X, Y, inH, cars, two, H } = p, { ketten, bogen: bo, sterne } = H.xm, k = [g, cars, H.hit, H.top].join('/'), neu = k !== key; key = k;
   if (neu) {
     L = []; sd = 5; const f = WARM;
-    kette(X(36), Y(509), X(400), Y(509), f); kette(X(404), Y(431), X(1160), Y(431), f); kette(X(484), Y(195), X(744), Y(195), f, 26, 8.5, 3);
+    for (const [a, b, c, d, t] of ketten) kette(X(a), Y(b), X(c), Y(d), f, 26, 8.5, t);
     if (cars) kette(two ? 984 : 987, g - 110, two ? 1270 : 1240, g - 110, f, 32, 9.5, 5);
     for (let r = 0; r < 5; r++) { const y = g - 22 - r * 23, b = 38 - r * 7.5, n = 6 - r; for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0.5; licht(240 + (u * 2 - 1) * b * 0.82, y + Math.sin(u * Math.PI) * 5 - u * 4, WARM[0]); } }
     licht(240, g - 134, '#ffd35c', 3.4);
-    for (const [x, y, b] of [[890, 578, 110]]) for (let i = 0; i < 7; i++) { const a = Math.PI * (i / 6); licht(X(x - Math.cos(a) * b * 0.5), Y(y - Math.sin(a) * b * 0.42 - 9), '#ffcf7a', 0.62); }
-    licht(X(563), Y(254), '#ffd98a', 1.5); licht(X(665), Y(254), '#ffd98a', 1.5);
+    for (const [x, y, b] of [bo]) for (let i = 0; i < 7; i++) { const a = Math.PI * (i / 6); licht(X(x - Math.cos(a) * b * 0.5), Y(y - Math.sin(a) * b * 0.42 - 9), '#ffcf7a', 0.62); }
+    for (const [x, y] of sterne) licht(X(x), Y(y), '#ffd98a', 1.5);
   }
   return {
     vorn: tanne(240, g, 132) + paket(196, g + 1, 19, 14, '#d8574f', '#f6dfae') + paket(268, g + 1, 15, 19, '#5d86c9', '#fff') + paket(285, g + 1, 18, 11, '#e6b455', '#d8574f'),
-    fenster: `<g ${inH}>${bogen(890, 578, 110)}${zacken(563, 254, 22, '#fff1c9')}${zacken(665, 254, 22, '#fff1c9')}</g>`,
+    fenster: `<g ${inH}>${bogen(...bo)}${sterne.map((s) => zacken(...s, '#fff1c9')).join('')}</g>`,
   };
 }
 

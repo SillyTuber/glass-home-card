@@ -77,5 +77,5 @@ function blatt(g, x, y, r, l, c, rippe = true) {
   g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.45, -l * 0.42, l, 0); g.quadraticCurveTo(l * 0.45, l * 0.42, 0, 0); g.fill();
   if (rippe) { g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = l * 0.035; g.beginPath(); g.moveTo(0, 0); g.lineTo(l * 0.88, 0); g.stroke(); } g.restore();
 }
-return { stand, farben, boden, EIS, ton, himmel, luft, an: () => Z.an };
+return { stand, farben, boden, EIS, zapfen, ton, himmel, luft, an: () => Z.an };
 })();

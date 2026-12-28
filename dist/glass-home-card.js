@@ -1,7 +1,7 @@
-/* Glass Home build:8b027d680a – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
+/* Glass Home build:1266e04a4d – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
 (() => {
 'use strict';
-const BUILD = '8b027d680a';
+const BUILD = '1266e04a4d';
 /*
  * Glass Home – Tablet-Dashboard für Home Assistant
  * Eine einzelne Karte (custom:glass-home-card) mit sieben Seiten im Glas-Look.
@@ -959,6 +959,7 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .ged{font-size:16px;user-select:text;-webkit-user-select:text;--primary-text-color:#fff;--secondary-text-color:rgba(255,255,255,.78);--divider-color:rgba(255,255,255,.2);--card-background-color:rgba(255,255,255,.12);--secondary-background-color:rgba(255,255,255,.16);--primary-color:#f8c754;--ged-text:#fff;--ged-on:#4a3508;--ged-sw:#56cf74;--error-color:#ffd3cb}
 .enhd{display:flex;align-items:center;justify-content:space-between}
 .stt .enhd .seg{flex:0 0 260px;height:44px;margin:0}
+.ehs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.ehs>svg{position:absolute}.ehs button{padding:14px 10px 10px;border-radius:18px;background:rgba(255,255,255,.1);border:2px solid transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}.ehs button.on{border-color:#ffcb57;background:rgba(255,255,255,.2)}.ehs button svg{display:block;width:100%;margin-bottom:8px}
 .enset .cap.sub{margin-top:10px}
 .enset .enpr{margin-right:0;letter-spacing:1.4px}
 .enset .enpr .seg{flex:0 0 260px;height:44px;margin:0;text-transform:none;letter-spacing:0;color:#fff}
@@ -4239,6 +4240,78 @@ ACTIONS.roomclose = (c) => {
   c._roomT = setTimeout(() => { c.ui.room = null; c.ui.roomOut = false; c.update(true); }, 170);
 };
 
+// ---------------------------------------------------------------- Energie: weitere Hausdesigns
+// energy.house: landhaus (steht in der Szene, Standard) | klassisch | modern | stadthaus
+// Maße wie beim Landhaus: Boden bei y 680, Maßstab 0,4. Zwischen x 260 und 980 muss Wand stehen, dort kommen die Leitungen an.
+// w Fenster, li Lichtschein [x, y, r], hit [x, Breite] antippbar, pill Ort des Hauswerts, sol Beginn der Solarleitung (20/60 daneben), chim Rauch,
+// xm Weihnachten: Ketten [x0, y0, x1, y1, Durchhang], bogen [x, y, Breite], sterne [x, y, r]
+const HAUS_NAMEN = { landhaus: 'Landhaus', klassisch: 'Klassisch', modern: 'Modern', stadthaus: 'Stadthaus' };
+const EnHaus = ({ R, fen, bank, pvGrid }) => {
+const grad = (id, a, b, quer) => `<linearGradient id="${id}" x1="0" y1="0" x2="${quer ? 1 : 0}" y2="${quer ? 0 : 1}"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const schatten = (x, y, w, h, o = 0.2) => R(x, y, w, h, '#0d1a3a', `opacity="${o}"`);
+const glanz = (l) => l.map(([x, y, w, h]) => { const b = Math.min(w, h * 1.3), k = b * 0.5; return `<path d="M${x + 9} ${y + h - 6}l${k}-${h - 12}h${b * 0.2}l-${k} ${h - 12}z" fill="#fff" opacity=".26"/>`; }).join('');
+const H = (o) => ({ s: 0.4, cx: 599, base: 680, px: 600, ...o });
+
+// ---------- Klassisch: Putz, rotes Ziegeldach, Giebel in der Mitte, Fensterläden
+const KL = [172, 330, 770, 928].flatMap((x) => [[x, 332, 90, 88, 1], [x, 524, 90, 96, 1]]);
+const KG = [[520, 330, 68, 88], [612, 330, 68, 88]];
+const kx = (u, y) => 600 + u * (390 + ((y - 70) / 240) * 130), kf = (a, b) => (u, v) => { const y = 112 + v * 156; return [kx(a + (b - a) * u, y), y]; };
+const KD = 'M210 70H990L1120 310H80Z';
+const klassisch = H({ top: 66, hit: [80, 1040], pill: 470, sol: [1006, 245], chim: [835, 14],
+  li: [[296, 376, 65], [296, 572, 75], [600, 374, 70], [894, 376, 65], [894, 572, 75]],
+  xm: { ketten: [[84, 320, 474, 320], [726, 320, 1116, 320], [474, 312, 600, 158, 2], [600, 158, 726, 312, 2]], bogen: [973, 612, 62], sterne: [[554, 372, 21], [646, 372, 21]] },
+  win: (f) => [...KL, ...KG].map(([x, y, w, h, t]) => fen(x, y, w, h, '#fffdf8', f, t)).join('') + `<circle cx="600" cy="244" r="20" fill="${f}" stroke="#fffdf8" stroke-width="5"/>`,
+  body: (pv) => `<defs>${grad('klw', '#fdf6e6', '#e6d6b8')}${grad('kld', '#c4614a', '#93402f')}</defs>
+    ${R(812, 18, 46, 74, '#a5533f')}${R(806, 12, 58, 10, '#7f3b2c', 'rx="3"')}<rect class="snw" x="806" y="4" width="58" height="11" rx="5"/>
+    ${R(130, 300, 940, 380, 'url(#klw)')}${R(130, 656, 940, 24, '#a99c88')}${schatten(130, 314, 940, 20)}
+    <path d="${KD}" fill="url(#kld)"/><path d="${[94, 118, 142, 166, 190, 214, 238, 262, 286].map((y) => `M${kx(-1, y).toFixed(0)} ${y}H${kx(1, y).toFixed(0)}`).join('')}${Array.from({ length: 23 }, (_, i) => -0.92 + i * 0.0836).map((u) => `M${kx(u, 70).toFixed(0)} 70L${kx(u, 310).toFixed(0)} 310`).join('')}" stroke="#4d1c12" stroke-opacity=".2" stroke-width="2.2" fill="none"/><path class="reif" d="${KD}"/>
+    ${pv ? pvGrid(kf(-0.88, -0.36), 3, 2) + pvGrid(kf(0.36, 0.88), 3, 2) : ''}<path class="snw nur" d="${KD}"/>
+    ${R(202, 64, 796, 10, '#7f3b2c', 'rx="4"')}${R(74, 306, 1052, 11, '#fffdf8', 'rx="4"')}
+    <path d="M470 326L600 166 730 326Z" fill="#4d1c12" opacity=".28"/><path d="M490 456V304L600 170 710 304V456Z" fill="url(#klw)"/><path d="M490 334V304L600 170 710 304V334L600 200Z" fill="#0d1a3a" opacity=".14"/>
+    <path d="M600 148L738 316 722 328 600 178 478 328 462 316Z" fill="#a34a37"/><path class="snw" d="M600 144L738 312 726 318 600 164 474 318 462 312Z"/>
+    ${klassisch.win('url(#gl)')}${KL.map(([x, y, w, h]) => [x - 30, x + w + 4].map((a) => R(a, y - 2, 26, h + 4, '#4f7f78', 'rx="2"') + `<path d="${Array.from({ length: 7 }, (_, i) => `M${a + 5} ${y + 10 + i * ((h - 18) / 6)}h16`).join('')}" stroke="#2f5650" stroke-width="2.4"/>`).join('') + R(x - 5, y + h + 3, w + 10, 7, '#fffdf8', 'rx="2"')).join('')}${bank(520, 421, 160)}
+    ${R(542, 522, 116, 136, '#fffdf8', 'rx="3"')}${R(551, 531, 98, 127, '#3f6f69')}${R(566, 545, 68, 40, 'url(#gl)', 'rx="3"')}${R(566, 598, 68, 46, '#356059', 'rx="3"')}<circle cx="640" cy="594" r="4" fill="#f1d58a"/><path d="M532 656H668L678 680H522Z" fill="#cfc6b6"/><path d="M527 668H673" stroke="#a99c88" stroke-width="3"/>
+    ${glanz([...KL, ...KG])}${EnKulisse.zapfen(80, 462, 317)}${EnKulisse.zapfen(738, 1120, 317)}` });
+
+// ---------- Modern: zwei versetzte Kuben, Flachdach, Holz und viel Glas
+const MO = [[366, 270, 230, 118, 2], [908, 270, 140, 118, 1], [452, 500, 380, 158, 3], [168, 520, 200, 76, 1]];
+const modern = H({ top: 160, hit: [96, 1014], pill: 446, sol: [1022, 246], chim: [340, 152],
+  li: [[481, 330, 85], [978, 330, 70], [642, 560, 85], [268, 558, 62]],
+  xm: { ketten: [[306, 240, 1104, 240], [100, 448, 296, 448]], bogen: [268, 586, 100], sterne: [[424, 326, 24], [538, 326, 24]] },
+  win: (f) => MO.map(([x, y, w, h, t]) => fen(x, y, w, h, '#2b3447', f, t)).join(''),
+  body: (pv) => `<defs>${grad('mow', '#fbfcff', '#d6dfec')}${grad('moa', '#56627a', '#3d475c')}${grad('moh', '#c08a5a', '#99663d')}</defs>
+    ${R(332, 160, 17, 66, '#a9b4c6')}${R(326, 154, 29, 9, '#7f8ba1', 'rx="3"')}<rect class="snw" x="326" y="147" width="29" height="9" rx="4"/>
+    ${pv ? Array.from({ length: 6 }, (_, i) => { const x = 392 + i * 106; return `<path d="M${x + 12} 206V224M${x + 82} 206V224" stroke="#7f8ba1" stroke-width="4"/>` + pvGrid((u, v) => [x + u * 94 + (1 - v) * 7, 164 + v * 46], 2, 1); }).join('') + '<path class="snw nur" d="M396 160H1026V169H396Z"/>' : ''}
+    ${R(110, 440, 890, 240, 'url(#moa)')}${R(110, 660, 890, 20, '#2b3447')}${schatten(300, 440, 700, 34, 0.32)}
+    ${R(300, 226, 800, 214, 'url(#mow)')}${R(300, 226, 10, 214, '#fff')}${R(626, 256, 252, 184, 'url(#moh)')}<path d="${Array.from({ length: 13 }, (_, i) => `M${645 + i * 18} 256V440`).join('')}" stroke="#5e3a1f" stroke-opacity=".38" stroke-width="2.6"/>
+    ${R(292, 222, 816, 14, '#2b3447', 'rx="3"')}<rect class="snw" x="292" y="213" width="816" height="12" rx="5"/>${R(300, 432, 800, 10, '#b3c0d4')}
+    ${R(100, 436, 200, 10, '#2b3447', 'rx="2"')}<rect class="snw" x="100" y="428" width="200" height="10" rx="4"/>${R(112, 374, 184, 60, '#a9d2f5', 'opacity=".42"')}<path d="M110 374H298M112 374V438M204 374V438" stroke="#2b3447" stroke-width="5"/>
+    ${R(1080, 440, 9, 240, '#2b3447')}${modern.win('url(#gl)')}
+    ${R(872, 496, 100, 164, '#2b3447')}${R(880, 504, 84, 156, 'url(#moh)')}${R(892, 518, 14, 128, 'url(#gl)', 'rx="2"')}${R(944, 562, 6, 48, '#e7ecf5', 'rx="3"')}
+    <path d="M438 660H984L996 680H426Z" fill="#c9d2e2"/>${glanz(MO)}${EnKulisse.zapfen(310, 1100, 236)}${EnKulisse.zapfen(104, 290, 446)}` });
+
+// ---------- Stadthaus: Klinker, drei Etagen, Mansarddach mit Gauben
+const SX = [270, 420, 570, 720, 870], SF = SX.flatMap((x) => [[x, 214, 90, 104, 1], [x, 368, 90, 104, 1]]), SE = [[270, 536, 240, 96, 2], [720, 536, 240, 96, 2]], SG = [345, 615, 885].map((x) => [x - 32, 62, 64, 72]);
+const SD = 'M276 26H954L1000 164H230Z';
+const stadthaus = H({ top: -20, hit: [225, 780], px: 615, pill: 170, sol: [930, 66], chim: [327, -56],
+  li: [[390, 266, 85], [840, 266, 85], [615, 420, 85], [390, 582, 90], [840, 582, 90], [615, 100, 60]],
+  xm: { ketten: [[228, 180, 1002, 180], [244, 512, 986, 512]], bogen: [390, 624, 110], sterne: [[345, 98, 19], [885, 98, 19]] },
+  win: (f) => [...SF, ...SE].map(([x, y, w, h, t]) => fen(x, y, w, h, '#f7f3ea', f, t)).join('') + SG.map(([x, y, w, h]) => fen(x, y, w, h, '#f7f3ea', f, 1)).join('')
+    + [420, 720].flatMap((x) => [214, 368].map((y) => `<path d="M${x - 8} ${y + 62}h106M${x - 8} ${y + 106}h106${Array.from({ length: 9 }, (_, i) => `M${x - 7 + i * 13} ${y + 62}v44`).join('')}" stroke="#28334f" stroke-width="3.4" fill="none"/>`)).join(''),
+  body: (pv) => `<defs>${grad('stk', '#c27058', '#9c4f3d')}${grad('sts', '#f3eee3', '#d3cab9')}${grad('std', '#566382', '#3b4763')}</defs>
+    ${R(302, -50, 50, 90, '#a5583f')}${R(295, -56, 64, 11, '#7d3f2d', 'rx="3"')}<rect class="snw" x="295" y="-64" width="64" height="11" rx="5"/>
+    ${pv ? pvGrid((u, v) => [400 + u * 510 + (1 - v) * 10, -20 + v * 42], 7, 1) + '<path d="M420 20V30M650 20V30M890 20V30" stroke="#7f8ba1" stroke-width="5"/><path class="snw nur" d="M410-24H920V-15H410Z"/>' : ''}
+    ${R(240, 160, 750, 360, 'url(#stk)')}<path d="${Array.from({ length: 21 }, (_, i) => `M240 ${184 + i * 16}H990`).join('')}" stroke="#f3d9c8" stroke-opacity=".17" stroke-width="2"/><path d="${Array.from({ length: 21 }, (_, i) => Array.from({ length: 19 }, (_, j) => `M${254 + j * 40 + (i % 2) * 20} ${184 + i * 16}v-16`).join('')).join('')}" stroke="#f3d9c8" stroke-opacity=".12" stroke-width="2"/>
+    ${R(240, 512, 750, 168, 'url(#sts)')}${R(240, 656, 750, 24, '#8d8779')}${R(232, 506, 766, 13, '#f7f3ea', 'rx="3"')}${schatten(240, 519, 750, 8, 0.15)}${R(236, 342, 758, 8, '#e9dccb')}
+    <path d="${SD}" fill="url(#std)"/><path d="M269 49H962M261 72H969M253 95H977M246 118H985M238 141H992" stroke="#fff" stroke-opacity=".09" stroke-width="2.2"/><path class="snw" d="${SD}"/>${R(268, 20, 694, 10, '#28334f', 'rx="4"')}
+    ${SG.map(([x, y, w, h]) => R(x - 11, y - 8, w + 22, h + 24, '#e9e2d3') + `<path d="M${x - 20} ${y - 6}Q${x + w / 2} ${y - 46} ${x + w + 20} ${y - 6}Z" fill="#3b4763"/><path class="snw" d="M${x - 20} ${y - 6}Q${x + w / 2} ${y - 46} ${x + w + 20} ${y - 6}Q${x + w / 2} ${y - 28} ${x - 20} ${y - 6}Z"/>`).join('')}
+    ${R(224, 158, 782, 18, '#f7f3ea', 'rx="3"')}${schatten(240, 176, 750, 14)}
+    ${SF.map(([x, y, w, h]) => R(x - 9, y - 16, w + 18, 14, '#efe6d6', 'rx="2"') + R(x - 9, y + h + 2, w + 18, 9, '#f7f3ea', 'rx="2"')).join('')}${stadthaus.win('url(#gl)')}
+    <path d="M558 658V566Q558 530 615 530T672 566V658Z" fill="#f7f3ea"/><path d="M570 658V570Q570 542 615 542T660 570V658Z" fill="#2f4f5e"/><path d="M578 580V573Q580 551 611 550V580ZM652 580V573Q650 551 619 550V580Z" fill="url(#gl)"/><path d="M615 584V658" stroke="#1d3540" stroke-width="3"/><circle cx="607" cy="618" r="3.5" fill="#f1d58a"/><circle cx="623" cy="618" r="3.5" fill="#f1d58a"/><path d="M550 658H680L690 680H540Z" fill="#c4bdae"/>
+    ${bank(270, 635, 240)}${bank(720, 635, 240)}${glanz([...SF, ...SE])}${EnKulisse.zapfen(228, 1002, 176)}` });
+return { klassisch, modern, stadthaus };
+};
+
 // ---------------------------------------------------------------- Energie: Kulisse nach Jahreszeit und Wetter
 // Landschaft, Licht und Luft auf der Energie-Seite; energy.season: false schaltet sie ab.
 // Jahreszeit aus dem Datum (gleitender Übergang), Reif und Eis aus der Temperatur der weather-Entität.
@@ -4318,7 +4391,7 @@ function blatt(g, x, y, r, l, c, rippe = true) {
   g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.45, -l * 0.42, l, 0); g.quadraticCurveTo(l * 0.45, l * 0.42, 0, 0); g.fill();
   if (rippe) { g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = l * 0.035; g.beginPath(); g.moveTo(0, 0); g.lineTo(l * 0.88, 0); g.stroke(); } g.restore();
 }
-return { stand, farben, boden, EIS, ton, himmel, luft, an: () => Z.an };
+return { stand, farben, boden, EIS, zapfen, ton, himmel, luft, an: () => Z.an };
 })();
 
 // ---------------------------------------------------------------- Energie: Himmel, Haus und Leitungen
@@ -4485,7 +4558,9 @@ const DACH = `M${dx(-1, 80)} 80H${dx(1, 80)}L${dx(1, 424)} 424H400V500H${dx(-1, 
 const ZIEGEL = [102, 126, 151, 177, 204, 232, 261, 291, 322, 354, 387, 421, 456, 491].map((y) => `M${dx(-1, y)} ${y}H${y > 424 ? 400 : dx(1, y)}`).join('') + Array.from({ length: 27 }, (_, i) => -0.963 + i * 0.0741).map((u) => { const e = M0 + u * hb(500) < 400 ? 500 : 424; return `M${dx(u, 80)} 80L${dx(u, e)} ${e}`; }).join('');
 const bank = (x, y, w) => R(x - 7, y, w + 14, 8, '#eef2f9', 'rx="2"') + R(x - 5, y + 8, w + 10, 4, '#0d1a3a', 'opacity=".15"');
 const SCH = [[138, 532, 188, 104], [472, 458, 116, 108], [768, 458, 244, 128], [690, 458, 78, 198], [522, 212, 82, 88], [624, 212, 82, 88]];
-const EIG = { s: 0.4, cx: 599, base: 680, top: 76, sol: [1034, 224], pill: 373, chim: [905, 36],
+const EIG = { s: 0.4, cx: 599, base: 680, top: 76, hit: [0, 1152], sol: [1034, 224], px: 614, pill: 373, chim: [905, 36],
+  li: [[231, 584, 75], [530, 512, 70], [850, 540, 105], [614, 256, 75]],
+  xm: { ketten: [[36, 509, 400, 509], [404, 431, 1160, 431], [484, 195, 744, 195, 3]], bogen: [890, 578, 110], sterne: [[563, 254, 22], [665, 254, 22]] },
   win: (f) => SCH.map(([x, y, w, h]) => fen(x, y, w, h, DK, f)).join(''),
   body: (pv) => `<defs><linearGradient id="vor" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0d1a3a" stop-opacity=".32"/><stop offset="1" stop-color="#0d1a3a" stop-opacity="0"/></linearGradient><linearGradient id="dch" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#46547a"/><stop offset="1" stop-color="#34415f"/></linearGradient></defs>
     ${R(884, 34, 42, 60, '#66718a')}${R(878, 28, 54, 10, '#4c5b7e', 'rx="3"')}<rect class="snw" x="878" y="20" width="54" height="11" rx="5"/>
@@ -4498,6 +4573,10 @@ const EIG = { s: 0.4, cx: 599, base: 680, top: 76, sol: [1034, 224], pill: 373, 
     ${EIG.win('url(#gl)')}${R(757, 556, 5, 26, '#eef2f9', 'rx="2"')}${bank(138, 640, 188)}${bank(472, 570, 116)}${R(772, 590, 247, 8, '#eef2f9', 'rx="2"')}${R(772, 598, 245, 4, '#0d1a3a', 'opacity=".15"')}${bank(522, 304, 184)}
     ${SCH.map(([x, y, w, h]) => { const b = Math.min(w, h * 1.3), k = b * 0.5; return `<path d="M${x + 9} ${y + h - 6}l${k}-${h - 12}h${b * 0.2}l-${k} ${h - 12}z" fill="#fff" opacity=".26"/>`; }).join('')}
     <path d="M680 658H778L784 670H674Z" fill="#c9d2e2"/>${EnKulisse.EIS}` };
+// Das gewählte Haus (energy.house), das Landhaus ist der Standard
+const HAEUSER = { landhaus: EIG, ...EnHaus({ R, fen, bank, pvGrid }) };
+let H = EIG;
+const haus = (k) => { H = Object.hasOwn(HAEUSER, k) ? HAEUSER[k] : EIG; };
 const auto = (g) => `<g transform="translate(-930 ${g - 520})">${R(972, 398, 256, 11, '#33405f', 'rx="3"')}${R(982, 409, 7, 111, '#4c5b7e')}${R(1212, 409, 7, 111, '#4c5b7e')}<path class="snw" d="M972 399q8-10 40-7h180q30-3 36 7z"/>${ev(1004, 459, 0.9)}</g>`;
 const ev2 = (x, y, k) => ev(x, y, k).split('#f7f9fd').join('#6f86b8').split('#c6d3e8').join('#50659a');
 // Doppelcarport: Auto 1 hinten, Auto 2 vorne
@@ -4513,7 +4592,7 @@ const wallbox = (x, y, w, col) => `${R(x, y, 24, 38, '#f4f7fc', 'rx="6" stroke="
 const EIN = { grid: 402, water: 440, gas: 478, solar: 694, battery: 656, car: 618, car2: 580 }, MX = 96, BX = 818, SX = 780; // Leitung und Speicher dicht am Haus, davor bleibt bis zum Carport Platz für die Tonnen
 const UP = 30; // Abstand der untersten Leitung zur Menüleiste
 function lage(two) {
-  const g = (two ? 496 : 502) - UP, H = EIG, tx = 542 - H.cx * H.s, ty = g - H.base * H.s;
+  const g = (two ? 496 : 502) - UP, tx = 542 - H.cx * H.s, ty = g - H.base * H.s;
   const D = two ? { grid: 519, water: 561, gas: 603, solar: 519, battery: 553, car: 590, car2: 627 } : { grid: 525, water: 567, gas: 609, solar: 525, battery: 567, car: 609 };
   for (const k in D) D[k] -= UP;
   return { g, D, X: (x) => tx + x * H.s, Y: (y) => ty + y * H.s, inH: `transform="translate(${tx} ${ty}) scale(${H.s})"` };
@@ -4521,14 +4600,14 @@ function lage(two) {
 const szene = {
   body(m) {
     const { g, inH } = lage(m.cars.length > 1);
-    return `<g transform="translate(${-V.x} 0) scale(${V.w / 1280} 1)">${berge(g)}</g>${mast(MX, g, 236)}<g ${inH}>${EIG.body(m.has.solar)}</g>${m.cars.length > 1 ? auto2(g) : m.cars.length ? `<g transform="translate(1283 0) scale(-1 1)">${m.cars[0] === 'car2' ? auto(g).replace('#f7f9fd', '#6f86b8').replace('#c6d3e8', '#50659a') : auto(g)}</g>` : ''}${ground(g)}${EnKulisse.boden(g)}`;
+    return `<g transform="translate(${-V.x} 0) scale(${V.w / 1280} 1)">${berge(g)}</g>${mast(MX, g, 236)}<g ${inH}>${H.body(m.has.solar)}</g>${m.cars.length > 1 ? auto2(g) : m.cars.length ? `<g transform="translate(1283 0) scale(-1 1)">${m.cars[0] === 'car2' ? auto(g).replace('#f7f9fd', '#6f86b8').replace('#c6d3e8', '#50659a') : auto(g)}</g>` : ''}${ground(g)}${EnKulisse.boden(g)}`;
   },
   lights(m) {
     const { X, Y, inH } = lage(m.cars.length > 1);
-    return `<g ${inH}>${EIG.win('url(#warm)')}</g>${lamp(X(231), Y(584), 75)}${lamp(X(530), Y(512), 70)}${lamp(X(850), Y(540), 105)}${lamp(X(614), Y(256), 75)}`;
+    return `<g ${inH}>${H.win('url(#warm)')}</g>${H.li.map(([x, y, r]) => lamp(X(x), Y(y), r)).join('')}`;
   },
   dyn(m) {
-    const two = m.cars.length > 1, { g, D, X, Y } = lage(two), a = X(EIG.sol[0]) - 8, b = Y(EIG.sol[1]) - 24;
+    const two = m.cars.length > 1, { g, D, X, Y } = lage(two), a = X(H.sol[0]) - 8, b = Y(H.sol[1]) - 24;
     const an = (x, y0, k) => { const d = D[k], t = EIN[k], r = t > x ? 11 : -11; return `M${x} ${y0}V${d - 11}Q${x} ${d} ${x + r} ${d}H${t - r}Q${t} ${d} ${t} ${d - 11}V${g}`; };
     const rein = (k) => `M-400 ${D[k]}H${EIN[k] - 11}Q${EIN[k]} ${D[k]} ${EIN[k]} ${D[k] - 11}V${g}`;
     let s = pipe(an(MX, g, 'grid'), m.exp > 1 ? COL.exp : COL.imp, m.grid, 8);
@@ -4551,10 +4630,10 @@ const szene = {
     if (m.has.solar) o.solar = [SX, 330 - UP];
     if (m.has.battery) o.battery = [737, D.battery];
     m.cars.forEach((k) => { o[k] = [796, two ? D[k] : D.car]; });
-    const hit = [['home', X(0), Y(EIG.top), 1152 * EIG.s, (EIG.base - EIG.top) * EIG.s], ['grid', MX - 60, g - 236, 120, 236]];
+    const hit = [['home', X(H.hit[0]), Y(H.top), H.hit[1] * H.s, (H.base - H.top) * H.s], ['grid', MX - 60, g - 236, 120, 236]];
     if (m.has.battery) hit.push(['battery', BX - 34, g - 120, 68, 120]);
     m.cars.forEach((k, i) => hit.push(i ? [k, 1100, g - 122, 172, 122] : [k, 985, g - 122, 256, 122]));
-    return { o, hit, g, home: [X(614), Y(EIG.pill)], soc: [BX, g - 120] };
+    return { o, hit, g, home: [X(H.px), Y(H.pill)], soc: [BX, g - 120] };
   },
 };
 
@@ -4568,7 +4647,7 @@ function bild(k, m, ring, c) {
     gas: () => fuell('M124 2C130 40 172 58 172 102a52 48 0 0 1-104 0C68 78 84 66 90 46 98 58 104 62 108 62 118 46 114 22 124 2Z', [60, 2, 120, 148]),
     grid: () => mast(120, 150, 146).replace(/^<path[^>]*>/, ''),
     solar: () => `<circle cx="188" cy="30" r="20" fill="#ffd447" opacity="${m.s > 1 ? 1 : 0.25}"/>${pvGrid((u, t) => [112 + (u * 2 - 1) * (62 + t * 40), 52 + t * 88], 4, 3)}${R(108, 140, 8, 12, '#8b98b3')}`,
-    home: () => `<g transform="translate(8 14) scale(.2)">${EIG.body(m.has.solar)}</g>` }[k]()}</svg>`;
+    home: () => `<g transform="translate(8 14) scale(.2)">${H.body(m.has.solar)}</g>` }[k]()}</svg>`;
 }
 
 // ---------- Laufwerk: hängt sich an die Seite, zeichnet Himmel und Wetter und hört auf, sobald die Seite weg ist
@@ -4614,7 +4693,7 @@ function malen(dt, ts) {
   const tn = EnKulisse.ton(), f = [0.27, 0.36, 0.62].map((n, r) => { const v = mixN(n, 1, day) * dim * tn[r]; return [0.3, 0.55, 0.15].map((l, k) => qz(v * (gy * l + (r === k ? 1 - gy : 0)), 50)).join(' ') + ' 0 0'; }).join(' ') + ' 0 0 0 1 0';
   if (sig.tone !== f) { sig.tone = f; el.tone.setAttribute('values', f); }
   drawBack(el.back.getContext('2d'), h, e, t, ts, sc);
-  drawFront(el.front.getContext('2d'), e, t, ts, { ground: sc ? g.g : 740, chimney: sc && [g.X(EIG.chim[0]), g.Y(EIG.chim[1])], gas: m.has.gas ? m.ga || 0 : 0 });
+  drawFront(el.front.getContext('2d'), e, t, ts, { ground: sc ? g.g : 740, chimney: sc && [g.X(H.chim[0]), g.Y(H.chim[1])], gas: m.has.gas ? m.ga || 0 : 0 });
 }
 const still = () => card.cfg.energy.motion === false;
 function step(ts) {
@@ -4625,7 +4704,7 @@ function step(ts) {
   malen(dt, ts);
 }
 return {
-  WX, szene, bild, pipe, massstab, gasW, wasserW, cabinet, defs: () => SDEF,
+  WX, szene, haus, bild, mini: (k, pv) => `<svg viewBox="0 -80 1200 770">${HAEUSER[k].body(pv)}</svg>`, pipe, massstab, gasW, wasserW, cabinet, defs: () => SDEF,
   sun: SUN,
   offset: () => V,
   after(c, model) {
@@ -4640,7 +4719,7 @@ return {
       el = { back: f(".ecb"), front: f(".ecf"), svg: f('.esv'), body: f(".ebd"), lights: f(".eli"), xv: f(".exv"), xf: f(".exf"), dyn: f(".edy"), bins: f(".ebn"), tone: f('#tone feColorMatrix') };
     }
     const g = size();
-    const sc = m.design === 'scene', xm = EnWeihnacht.bauen(xmCfg(c), sc, { ...lage(m.cars.length > 1), cars: m.cars.length, two: m.cars.length > 1 });
+    const sc = m.design === 'scene', xm = EnWeihnacht.bauen(xmCfg(c), sc, { ...lage(m.cars.length > 1), cars: m.cars.length, two: m.cars.length > 1, H });
     wetter();
     put('xv', xm.vorn); put('xf', xm.fenster);
     el.back.style.filter = sc ? '' : 'brightness(.8)';
@@ -4770,23 +4849,23 @@ const paket = (x, y, w, h, c, b) => `<g transform="translate(${x} ${y - h})"><re
 const bogen = (x, y, b) => `<g transform="translate(${x} ${y})"><path d="M${-b / 2} 0a${b / 2} ${b * 0.42} 0 0 1 ${b} 0" fill="none" stroke="#8a5a3c" stroke-width="5"/><path d="M${-b / 2 - 5} 0h${b + 10}" stroke="#8a5a3c" stroke-width="7" stroke-linecap="round"/><path d="M${-b * 0.2} 0v-14l-7 5 7-12 7 12-7-5M${b * 0.2} 0v-14l-7 5 7-12 7 12-7-5M0 0v-20" stroke="#8a5a3c" stroke-width="3" fill="none" stroke-linejoin="round"/></g>`;
 const zacken = (x, y, r, f) => `<path d="M${Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8, q = i % 2 ? r * 0.42 : r * (i % 4 ? 0.8 : 1); return `${(x + Math.sin(a) * q).toFixed(1)} ${(y - Math.cos(a) * q).toFixed(1)}`; }).join('L')}Z" fill="${f}"/>`;
 
-// p: { g, X, Y, inH, cars, two } – liefert Festes vor dem Haus und Fensterschmuck
+// p: { g, X, Y, inH, cars, two, H: Haus } – liefert Festes vor dem Haus und Fensterschmuck
 function bauen(cfg, szene, p) {
   D = heute(cfg);
   if (!D || !szene) { key = ''; L = []; return { vorn: '', fenster: '' }; }
-  const { g, X, Y, inH, cars, two } = p, k = g + '/' + cars, neu = k !== key; key = k;
+  const { g, X, Y, inH, cars, two, H } = p, { ketten, bogen: bo, sterne } = H.xm, k = [g, cars, H.hit, H.top].join('/'), neu = k !== key; key = k;
   if (neu) {
     L = []; sd = 5; const f = WARM;
-    kette(X(36), Y(509), X(400), Y(509), f); kette(X(404), Y(431), X(1160), Y(431), f); kette(X(484), Y(195), X(744), Y(195), f, 26, 8.5, 3);
+    for (const [a, b, c, d, t] of ketten) kette(X(a), Y(b), X(c), Y(d), f, 26, 8.5, t);
     if (cars) kette(two ? 984 : 987, g - 110, two ? 1270 : 1240, g - 110, f, 32, 9.5, 5);
     for (let r = 0; r < 5; r++) { const y = g - 22 - r * 23, b = 38 - r * 7.5, n = 6 - r; for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) : 0.5; licht(240 + (u * 2 - 1) * b * 0.82, y + Math.sin(u * Math.PI) * 5 - u * 4, WARM[0]); } }
     licht(240, g - 134, '#ffd35c', 3.4);
-    for (const [x, y, b] of [[890, 578, 110]]) for (let i = 0; i < 7; i++) { const a = Math.PI * (i / 6); licht(X(x - Math.cos(a) * b * 0.5), Y(y - Math.sin(a) * b * 0.42 - 9), '#ffcf7a', 0.62); }
-    licht(X(563), Y(254), '#ffd98a', 1.5); licht(X(665), Y(254), '#ffd98a', 1.5);
+    for (const [x, y, b] of [bo]) for (let i = 0; i < 7; i++) { const a = Math.PI * (i / 6); licht(X(x - Math.cos(a) * b * 0.5), Y(y - Math.sin(a) * b * 0.42 - 9), '#ffcf7a', 0.62); }
+    for (const [x, y] of sterne) licht(X(x), Y(y), '#ffd98a', 1.5);
   }
   return {
     vorn: tanne(240, g, 132) + paket(196, g + 1, 19, 14, '#d8574f', '#f6dfae') + paket(268, g + 1, 15, 19, '#5d86c9', '#fff') + paket(285, g + 1, 18, 11, '#e6b455', '#d8574f'),
-    fenster: `<g ${inH}>${bogen(890, 578, 110)}${zacken(563, 254, 22, '#fff1c9')}${zacken(665, 254, 22, '#fff1c9')}</g>`,
+    fenster: `<g ${inH}>${bogen(...bo)}${sterne.map((s) => zacken(...s, '#fff1c9')).join('')}</g>`,
   };
 }
 
@@ -5021,7 +5100,7 @@ function enLive(c) {
   m.f = {};
   for (const a of ['solar', 'battery', 'grid']) for (const b of ['home', 'car', 'battery', 'grid']) { const w = a === b ? 0 : Math.min(have[a], need[b]); have[a] -= w; need[b] -= w; m.f[a + '_' + b] = w; }
   m.share = ['solar', 'battery', 'grid'].map((a) => (m.h > 0 ? m.f[a + '_home'] / m.h : 0));
-  EnScene.massstab(m);
+  EnScene.massstab(m); EnScene.haus(c.cfg.energy.house);
   return m;
 }
 
@@ -5328,6 +5407,7 @@ ACTIONS.encap = (c, d) => { const k = c.ui.enCfg, cur = Number(enSlot(c, k).cap)
 ACTIONS.enname = (c, _, el) => enSlotSet(c, c.ui.enCfg, { name: el.value.trim() || undefined });
 ACTIONS.enq = (c, _, el) => { c.ui.enQ = el.value; c.update(); };
 ACTIONS.endesign = (c, design) => { c.setSetting('energy', { ...c.cfg.energy, design }); c.update(true); };
+ACTIONS.enhaus = (c, k) => { c.setSetting('energy', { ...c.cfg.energy, house: k }); c.update(true); };
 ACTIONS.enmotion = (c) => { c.setSetting('energy', { ...c.cfg.energy, motion: c.cfg.energy.motion === false }); c.update(true); };
 ACTIONS.enseason = (c) => { c.setSetting('energy', { ...c.cfg.energy, season: c.cfg.energy.season === false }); c.update(true); };
 
@@ -5349,9 +5429,11 @@ function enSettings(c) {
     const v = Number(c.cfg.energy[key]) || 0, b = (d, t) => `<button class="rb" data-act="enprice:${key}:${d}">${t}</button>`;
     return `<div class="ar"><div class="ni ${color}">${ic(icon)}</div><div class="nt"><b>${name}</b></div><div class="stp enp">${b(-1, '−1')}${b(-0.1, '−0,1')}${b(-0.01, '−0,01')}<div class="set">${v ? `${nf(v, 2)} ${unit}` : 'Aus'}</div>${b(0.01, '+0,01')}${b(0.1, '+0,1')}${b(1, '+1')}</div></div>`;
   };
+  const haus = Object.hasOwn(HAUS_NAMEN, c.cfg.energy.house || '') ? c.cfg.energy.house : 'landhaus';
   return `<div class="tile stt enset" ${c.in()}>
     <div class="enhd"><div class="cap">Ansicht</div><div class="seg"><div class="si" style="left:${c.cfg.energy.design === 'circles' ? '50%' : '4px'};width:calc(50% - 4px)"></div>
       <button data-act="endesign:scene">Szene</button><button data-act="endesign:circles">Kreise</button></div></div>
+    ${c.cfg.energy.design === 'circles' ? '' : `<div class="cap sub">Haus</div><div class="ehs"><svg width="0" height="0">${EnScene.defs().replace(/<filter.*?<\/filter>/s, '')}</svg>${Object.entries(HAUS_NAMEN).map(([k, n]) => `<button class="${k === haus ? 'on' : ''}" data-act="enhaus:${k}">${EnScene.mini(k, enDevices(c).some((d) => d.role === 'solar' && !d.hide) || !!enSlot(c, 'solar').energy)}<span>${n}</span></button>`).join('')}</div>`}
     <div class="cap sub">Übersicht</div><div class="sg2 enq">${Object.keys(EN_SLOTS).map((k) => enSlotRow(c, k)).join('')}</div>
     <div class="ar"><div class="ni blue">${ic('cloud')}</div><div class="nt"><b>Himmel und Wetter bewegt</b></div><div class="sw${c.cfg.energy.motion === false ? '' : ' on'}" data-act="enmotion"></div></div>
     <div class="ar"><div class="ni greenb">${ic('sparkles')}</div><div class="nt"><b>Landschaft folgt der Jahreszeit</b></div><div class="sw${c.cfg.energy.season === false ? '' : ' on'}" data-act="enseason"></div></div>
@@ -5533,6 +5615,7 @@ function edSetup(h) {
   const ids = edUsable(h), all = (re) => ids.filter((id) => re.test(id)), items = (re) => all(re).map((entity) => ({ entity }));
   const c = { rooms: Object.keys(h.areas || {}).map((a) => edFromArea(h, a, true)).filter((r) => r.lights.length || r.climate).sort((a, b) => a.name.localeCompare(b.name, 'de')) };
   const covers = items(/^cover\./), cams = items(/^camera\./), cals = items(/^calendar\./), [weather] = all(/^weather\./), [todo] = all(/^todo\./), [robot] = all(/^vacuum\./);
+  c.energy = { house: 'klassisch' };
   if (weather) c.weather = weather;
   if (covers.length) c.covers = { items: covers };
   if (cams.length) c.cameras = { items: cams };

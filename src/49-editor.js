@@ -147,6 +147,7 @@ function edSetup(h) {
   const ids = edUsable(h), all = (re) => ids.filter((id) => re.test(id)), items = (re) => all(re).map((entity) => ({ entity }));
   const c = { rooms: Object.keys(h.areas || {}).map((a) => edFromArea(h, a, true)).filter((r) => r.lights.length || r.climate).sort((a, b) => a.name.localeCompare(b.name, 'de')) };
   const covers = items(/^cover\./), cams = items(/^camera\./), cals = items(/^calendar\./), [weather] = all(/^weather\./), [todo] = all(/^todo\./), [robot] = all(/^vacuum\./);
+  c.energy = { house: 'klassisch' };
   if (weather) c.weather = weather;
   if (covers.length) c.covers = { items: covers };
   if (cams.length) c.cameras = { items: cams };
