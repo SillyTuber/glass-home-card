@@ -140,7 +140,7 @@ werden von selbst gefunden und zählen ohne weitere Angabe je nach Name, sonst z
 ```yaml
 energy:
   design: scene                            # scene = Szene, circles = Kreise
-  house: landhaus                          # Haus in der Szene: landhaus, klassisch, modern oder stadthaus
+  house: landhaus                          # Haus in der Szene: landhaus, einfamilienhaus, klassisch, modern oder stadthaus
   motion: true                             # false = Himmel und Wetter stehen still (schont schwache Tablets)
   season: true                             # Landschaft und Licht folgen Jahreszeit und Temperatur (Reif unter 3°), false = aus
   xmas: { on: true, from: 12-01, to: 01-06 } # Weihnachtsdesign, Zeitraum als Monat-Tag, jedes Jahr wieder

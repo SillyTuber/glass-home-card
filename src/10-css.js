@@ -845,7 +845,7 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .ged{font-size:16px;user-select:text;-webkit-user-select:text;--primary-text-color:#fff;--secondary-text-color:rgba(255,255,255,.78);--divider-color:rgba(255,255,255,.2);--card-background-color:rgba(255,255,255,.12);--secondary-background-color:rgba(255,255,255,.16);--primary-color:#f8c754;--ged-text:#fff;--ged-on:#4a3508;--ged-sw:#56cf74;--error-color:#ffd3cb}
 .enhd{display:flex;align-items:center;justify-content:space-between}
 .stt .enhd .seg{flex:0 0 260px;height:44px;margin:0}
-.ehs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.ehs>svg{position:absolute}.ehs button{padding:14px 10px 10px;border-radius:18px;background:rgba(255,255,255,.1);border:2px solid transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}.ehs button.on{border-color:#ffcb57;background:rgba(255,255,255,.2)}.ehs button svg{display:block;width:100%;margin-bottom:8px}
+.ehs{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.ehs>svg{position:absolute}.ehs button{padding:14px 10px 10px;border-radius:18px;background:rgba(255,255,255,.1);border:2px solid transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}.ehs button.on{border-color:#ffcb57;background:rgba(255,255,255,.2)}.ehs button svg{display:block;width:100%;margin-bottom:8px}
 .enset .cap.sub{margin-top:10px}
 .enset .enpr{margin-right:0;letter-spacing:1.4px}
 .enset .enpr .seg{flex:0 0 260px;height:44px;margin:0;text-transform:none;letter-spacing:0;color:#fff}

@@ -1,14 +1,33 @@
 // ---------------------------------------------------------------- Energie: weitere Hausdesigns
-// energy.house: landhaus (steht in der Szene, Standard) | klassisch | modern | stadthaus
+// energy.house: landhaus (steht in der Szene, Standard) | einfamilienhaus | klassisch | modern | stadthaus
 // Maße wie beim Landhaus: Boden bei y 680, Maßstab 0,4. Zwischen x 260 und 980 muss Wand stehen, dort kommen die Leitungen an.
 // w Fenster, li Lichtschein [x, y, r], hit [x, Breite] antippbar, pill Ort des Hauswerts, sol Beginn der Solarleitung (20/60 daneben), chim Rauch,
 // xm Weihnachten: Ketten [x0, y0, x1, y1, Durchhang], bogen [x, y, Breite], sterne [x, y, r]
-const HAUS_NAMEN = { landhaus: 'Landhaus', klassisch: 'Klassisch', modern: 'Modern', stadthaus: 'Stadthaus' };
+const HAUS_NAMEN = { landhaus: 'Landhaus', einfamilienhaus: 'Einfamilienhaus', klassisch: 'Klassisch', modern: 'Modern', stadthaus: 'Stadthaus' };
 const EnHaus = ({ R, fen, bank, pvGrid }) => {
 const grad = (id, a, b, quer) => `<linearGradient id="${id}" x1="0" y1="0" x2="${quer ? 1 : 0}" y2="${quer ? 0 : 1}"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 const schatten = (x, y, w, h, o = 0.2) => R(x, y, w, h, '#0d1a3a', `opacity="${o}"`);
 const glanz = (l) => l.map(([x, y, w, h]) => { const b = Math.min(w, h * 1.3), k = b * 0.5; return `<path d="M${x + 9} ${y + h - 6}l${k}-${h - 12}h${b * 0.2}l-${k} ${h - 12}z" fill="#fff" opacity=".26"/>`; }).join('');
 const H = (o) => ({ s: 0.4, cx: 599, base: 680, px: 600, ...o });
+
+// ---------- Einfamilienhaus: weißer Putz, schlichtes Satteldach mit Dachfenstern, Terrassentür
+const FA = [[190, 508, 130, 96, 1], [390, 508, 90, 96], [738, 508, 270, 150, 2]], FD = [[212, 214, 74, 100], [392, 214, 74, 100]];
+const FR = 'M124 130H1076L1112 436H88Z', fx = (u, y) => 600 + u * (476 + ((y - 130) / 306) * 36);
+const einfamilienhaus = H({ top: 126, hit: [84, 1032], pill: 432, sol: [1032, 246], chim: [545, 66],
+  li: [[255, 556, 75], [435, 556, 65], [873, 580, 90], [249, 264, 50], [429, 264, 50]],
+  xm: { ketten: [[90, 446, 1110, 446]], bogen: [255, 596, 90], sterne: [[435, 552, 24], [783, 560, 24]] },
+  win: (f) => FA.map(([x, y, w, h, t]) => fen(x, y, w, h, '#59616f', f, t)).join('') + FD.map(([x, y, w, h]) => fen(x, y, w, h, '#3a3432', f)).join(''),
+  body: (pv) => `<defs>${grad('efw', '#fefefd', '#dcdfe4')}${grad('efd', '#80604f', '#5d4336')}${grad('efh', '#c08a5a', '#99663d')}</defs>
+    ${R(524, 70, 42, 74, '#7a5344')}${R(518, 64, 54, 10, '#4b362c', 'rx="3"')}<rect class="snw" x="518" y="56" width="54" height="11" rx="5"/>
+    ${R(130, 420, 940, 260, 'url(#efw)')}${R(130, 658, 940, 22, '#8d929c')}${schatten(130, 440, 940, 18)}
+    <path d="${FR}" fill="url(#efd)"/><path d="${Array.from({ length: 12 }, (_, i) => 153 + i * 23.5).map((y) => `M${fx(-1, y).toFixed(0)} ${y}H${fx(1, y).toFixed(0)}`).join('')}${Array.from({ length: 29 }, (_, i) => -0.933 + i * 0.0667).map((u) => `M${fx(u, 130).toFixed(0)} 130L${fx(u, 436).toFixed(0)} 436`).join('')}" stroke="#fff" stroke-opacity=".08" stroke-width="2.2" fill="none"/><path class="reif" d="${FR}"/>
+    ${pv ? pvGrid((u, v) => { const y = 168 + v * 172; return [fx(0.06 + u * 0.84, y), y]; }, 6, 2) : ''}<path class="snw nur" d="${FR}"/>
+    <path d="M124 130L88 436M1076 130L1112 436" stroke="#f4f5f7" stroke-width="8"/>${R(118, 124, 964, 10, '#4b362c', 'rx="4"')}${R(80, 432, 1040, 11, '#f4f5f7', 'rx="4"')}${R(1050, 443, 8, 215, '#c3c8d1')}
+    ${einfamilienhaus.win('url(#gl)')}${bank(190, 608, 130)}${bank(390, 608, 90)}
+    ${R(538, 500, 146, 158, 'url(#efh)')}<path d="M650 500V658M662 500V658M674 500V658" stroke="#5e3a1f" stroke-opacity=".38" stroke-width="2.4"/>${R(546, 508, 94, 150, '#3d4756')}${R(560, 524, 18, 118, 'url(#gl)', 'rx="2"')}${R(624, 560, 6, 48, '#e7ecf5', 'rx="3"')}
+    ${R(522, 488, 178, 11, '#3d4756', 'rx="2"')}<rect class="snw" x="522" y="480" width="178" height="10" rx="4"/>${schatten(538, 499, 146, 8)}
+    <path d="M530 658H692L702 680H520Z" fill="#c9cdd5"/><path d="M724 658H1022L1036 680H710Z" fill="#c2a27e"/><path d="M718 668H1029" stroke="#8b6c4b" stroke-width="2.4"/>
+    ${glanz([...FA, ...FD])}${EnKulisse.zapfen(88, 1112, 443)}` });
 
 // ---------- Klassisch: Putz, rotes Ziegeldach, Giebel in der Mitte, Fensterläden
 const KL = [172, 330, 770, 928].flatMap((x) => [[x, 332, 90, 88, 1], [x, 524, 90, 96, 1]]);
@@ -67,5 +86,5 @@ const stadthaus = H({ top: -20, hit: [225, 780], px: 615, pill: 170, sol: [930, 
     ${SF.map(([x, y, w, h]) => R(x - 9, y - 16, w + 18, 14, '#efe6d6', 'rx="2"') + R(x - 9, y + h + 2, w + 18, 9, '#f7f3ea', 'rx="2"')).join('')}${stadthaus.win('url(#gl)')}
     <path d="M558 658V566Q558 530 615 530T672 566V658Z" fill="#f7f3ea"/><path d="M570 658V570Q570 542 615 542T660 570V658Z" fill="#2f4f5e"/><path d="M578 580V573Q580 551 611 550V580ZM652 580V573Q650 551 619 550V580Z" fill="url(#gl)"/><path d="M615 584V658" stroke="#1d3540" stroke-width="3"/><circle cx="607" cy="618" r="3.5" fill="#f1d58a"/><circle cx="623" cy="618" r="3.5" fill="#f1d58a"/><path d="M550 658H680L690 680H540Z" fill="#c4bdae"/>
     ${bank(270, 635, 240)}${bank(720, 635, 240)}${glanz([...SF, ...SE])}${EnKulisse.zapfen(228, 1002, 176)}` });
-return { klassisch, modern, stadthaus };
+return { einfamilienhaus, klassisch, modern, stadthaus };
 };

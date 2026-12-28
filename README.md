@@ -60,7 +60,7 @@ Termin aus dem Kalender gehört. Den Müllkalender zuerst im Tab „Planer“ hi
 
 - **Seiten ausblenden:** Allgemein → Seiten. Der Tab verschwindet mit, die eingetragenen Geräte bleiben gespeichert.
 - **Startseite:** die oberste sichtbare Seite.
-- **Haus:** Tab „Startseite“ → Haus. Zur Wahl stehen Landhaus, Klassisch, Modern und Stadthaus.
+- **Haus:** Tab „Startseite“ → Haus. Zur Wahl stehen Landhaus, Einfamilienhaus, Klassisch, Modern und Stadthaus.
 - **Groupalarm:** ist aus, bis man die Seite einschaltet.
 
 Alle Felder, auch die seltenen, stehen in [docs/konfiguration.md](docs/konfiguration.md).
