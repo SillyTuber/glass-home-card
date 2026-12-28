@@ -55,6 +55,9 @@ Bereiche in Home Assistant: Je besser die Geräte dort zugeordnet sind, desto we
 Zahnrad bzw. „Einstellungen“ rechts in der Leiste: Jeder Bereich hat einen eigenen Tab. Änderungen speichern sich selbst und gelten auf allen
 Geräten. „Rückgängig“ nimmt sie zurück. Ändern können nur Benutzer mit Verwalterrechten.
 
+**Mülltonnen** haben einen eigenen Tab: Name, Farbe und Form je Tonne, ab wann sie leuchten und blinken, und zu welcher Tonne jeder
+Termin aus dem Kalender gehört. Den Müllkalender zuerst im Tab „Planer“ hinzufügen.
+
 - **Seiten ausblenden:** Allgemein → Seiten. Der Tab verschwindet mit, die eingetragenen Geräte bleiben gespeichert.
 - **Startseite:** die oberste sichtbare Seite.
 - **Groupalarm:** ist aus, bis man die Seite einschaltet.

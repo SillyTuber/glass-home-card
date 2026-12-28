@@ -143,7 +143,15 @@ energy:
   motion: true                             # false = Himmel und Wetter stehen still (schont schwache Tablets)
   season: true                             # Landschaft und Licht folgen Jahreszeit und Temperatur (Reif unter 3°), false = aus
   xmas: { on: true, from: 12-01, to: 01-06 } # Weihnachtsdesign, Zeitraum als Monat-Tag, jedes Jahr wieder
-  bins: { on: true, days: 3, calendar: Abfall } # Mülltonnen am Haus: pulsieren ab `days` Tage vor der Abholung und blinken am Abholtag, Antippen zeigt die Termine; calendar (Name) optional
+  bins:                                    # Mülltonnen am Haus, Antippen zeigt die Termine
+    on: true
+    days: 3                                # leuchten ab so vielen Tagen vorher
+    blink: 0                               # blinken ab so vielen Tagen vorher, 0 = Abholtag, -1 = nie
+    blink_hour: 0                          # Uhrzeit dafür, z. B. blink: 1 und blink_hour: 18 = am Vorabend
+    calendar: Abfall                       # nur dieser Kalender (Name), optional
+    types:                                 # eigene Tonnen, sonst Bio, Restmüll, Papier, Gelber Sack
+      - { id: bio, name: Bio, color: "#8a5a36", shape: tonne, words: [bio] }   # shape: tonne oder sack; words = Suchwörter im Termin
+    assign: { Schwarze Tonne: rest }       # Termin fest einer Tonne (id) zuordnen, "" = keiner
   price: 32.47                             # Strompreis in ct/kWh (0 = aus)
   feed_in: 8                               # Einspeisevergütung in ct/kWh
   water_price: 4.5                         # € je m³
@@ -374,7 +382,7 @@ Ohne den Abschnitt gilt: Automatik, 08:00–18:00 hell, sonst dunkel.
 
 ## Einstellungen am Dashboard (Zahnrad)
 
-Ganz rechts in der Leiste sitzt ein Zahnrad mit einem Tab je Bereich (Räume, Heizung, Rollos, Kameras, Saugroboter, Planer, Sonstiges …).
+Ganz rechts in der Leiste sitzt ein Zahnrad mit einem Tab je Bereich (Mülltonnen, Räume, Heizung, Rollos, Kameras, Saugroboter, Planer, Sonstiges …).
 Dazu lassen sich dort einstellen: Design (Automatik / Hell / Dunkel),
 die beiden Uhrzeiten, ob der Schalter oben rechts erscheint, nach wie vielen Minuten das Dashboard zur Startseite
 zurückspringt, und alles zu Groupalarm: ob die Seite bei einem Alarm aufgeht, wie lange sie stehen bleibt und welche

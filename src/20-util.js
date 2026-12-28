@@ -89,7 +89,7 @@ function pageList(raw) {
   return own.length ? own : [{ id: 'energy', name: PAGE_META.home.name, icon: PAGE_META.home.icon }, ...Object.keys(PAGE_META).filter((p) => !['home', 'energy', 'settings'].includes(p)).map((id) => ({ id }))];
 }
 // Bereiche der Einstellungen verschwinden mit ihrer Seite; „Allgemein“ und „Räume“ gehören zu keiner einzelnen
-const pageShown = (raw, id) => !PAGE_META[id] || pageList(raw).some((p) => p.id === id && !p.hidden);
+const pageShown = (raw, id) => (id === 'bins' ? pageShown(raw, 'energy') : !PAGE_META[id]) || pageList(raw).some((p) => p.id === id && !p.hidden);
 function normalize(raw) {
   const c = { ...raw };
   c.rooms = arr(raw.rooms).map((r) => ({ ...r, lights: arr(r.lights).map(ent), windows: arr(r.windows).map(ent), devices: arr(r.devices).map(ent), hide: arr(r.hide) }));

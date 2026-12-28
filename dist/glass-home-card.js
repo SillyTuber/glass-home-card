@@ -1,7 +1,7 @@
-/* Glass Home build:74e78435e1 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
+/* Glass Home build:8b027d680a – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
 (() => {
 'use strict';
-const BUILD = '74e78435e1';
+const BUILD = '8b027d680a';
 /*
  * Glass Home – Tablet-Dashboard für Home Assistant
  * Eine einzelne Karte (custom:glass-home-card) mit sieben Seiten im Glas-Look.
@@ -1083,7 +1083,7 @@ function pageList(raw) {
   return own.length ? own : [{ id: 'energy', name: PAGE_META.home.name, icon: PAGE_META.home.icon }, ...Object.keys(PAGE_META).filter((p) => !['home', 'energy', 'settings'].includes(p)).map((id) => ({ id }))];
 }
 // Bereiche der Einstellungen verschwinden mit ihrer Seite; „Allgemein“ und „Räume“ gehören zu keiner einzelnen
-const pageShown = (raw, id) => !PAGE_META[id] || pageList(raw).some((p) => p.id === id && !p.hidden);
+const pageShown = (raw, id) => (id === 'bins' ? pageShown(raw, 'energy') : !PAGE_META[id]) || pageList(raw).some((p) => p.id === id && !p.hidden);
 function normalize(raw) {
   const c = { ...raw };
   c.rooms = arr(raw.rooms).map((r) => ({ ...r, lights: arr(r.lights).map(ent), windows: arr(r.windows).map(ent), devices: arr(r.devices).map(ent), hide: arr(r.hide) }));
@@ -1387,7 +1387,7 @@ class GlassHomeCard extends HTMLElement {
     const s = this._settings(), b = this._base;
     this.cfg.idle_home = s.idle_home ?? b.idle_home;
     const t = { ...b.theme };
-    for (const k of ['mode', 'light_from', 'light_until', 'toggle']) if (s[k] !== undefined) t[k] = s[k];
+    for (const k of THEME_KEYS) if (s[k] !== undefined) { if (s[k] === null) delete t[k]; else t[k] = s[k]; }
     this.cfg.theme = t;
     this.cfg.energy = s.energy ?? b.energy;
     this.cfg.nav = s.nav ?? b.nav;
@@ -1405,17 +1405,23 @@ class GlassHomeCard extends HTMLElement {
     for (const k of ED_KEYS) { const v = k in s ? s[k] : this._base[k]; if (v !== undefined && v !== null) o[k] = v; }
     // Springen, Dauer und Lichter des Groupalarms haben eigene Schalter
     if (o.groupalarm) { const { jump, show_minutes, light, ...rest } = o.groupalarm; o.groupalarm = rest; }
+    const t = {};
+    for (const k of ED_THEME) if (this.cfg.theme?.[k] !== undefined) t[k] = this.cfg.theme[k];
+    if (Object.keys(t).length) o.theme = t;
     return edNorm(o);
   }
   // Änderungen aus dem Editor übernehmen und Abos und Zwischenspeicher erneuern, die daran hängen
   edited(n) {
     const o = this.editable(), ks = ED_KEYS.filter((k) => JSON.stringify(n[k]) !== JSON.stringify(o[k]));
     for (const k of ks) this.setSetting(k, n[k] ?? null);
+    const th = ED_THEME.filter((k) => JSON.stringify(n.theme?.[k]) !== JSON.stringify(o.theme?.[k]));
+    for (const k of th) this.setSetting(k, n.theme?.[k] ?? null);
+    if (th.length) this._lux = null;
     const off = (k) => { this[k]?.then((u) => u && u()).catch(() => {}); this[k] = null; };
     if (ks.includes('weather')) { off('_fcSub'); delete this.data.forecast; }
     if (ks.includes('planer')) { off('_todoSub'); this._todoFail = false; delete this.data.todo; }
     for (const k of Object.keys(this.data)) if (/^(hist|histc|events|tonnen|coverlog|todo:.*)$/.test(k)) delete this.data[k];
-    if (ks.includes('ambient')) this._applyTheme();
+    if (ks.includes('ambient') || th.length) this._applyTheme();
     if (ks.includes('demo')) this._demo = {};
   }
   setSetting(key, value) {
@@ -1438,8 +1444,8 @@ class GlassHomeCard extends HTMLElement {
       for (const card of cards) {
         if (s.idle_home !== undefined) card.idle_home = s.idle_home;
         const t = { ...(card.theme || {}) };
-        for (const k of ['mode', 'light_from', 'light_until', 'toggle']) if (s[k] !== undefined) t[k] = s[k];
-        if (Object.keys(t).length) card.theme = t;
+        for (const k of THEME_KEYS) if (s[k] !== undefined) { if (s[k] === null) delete t[k]; else t[k] = s[k]; }
+        if (Object.keys(t).length) card.theme = t; else delete card.theme;
         if (s.energy !== undefined) card.energy = s.energy;
         if (s.nav !== undefined) card.nav = s.nav;
         for (const k of ED_KEYS) if (k in s) {
@@ -1455,7 +1461,7 @@ class GlassHomeCard extends HTMLElement {
       await this._hass.callWS({ type: 'lovelace/config/save', url_path, config: conf });
       // gespeichert: was sich inzwischen nicht wieder geändert hat, steht jetzt in der Konfiguration
       const cur = this._settings();
-      for (const k of Object.keys(s)) if (cur[k] === s[k]) { delete cur[k]; if (k === 'idle_home' || k === 'energy' || k === 'nav' || ED_KEYS.includes(k) || k.startsWith('alarm_')) this._base[k] = s[k]; else this._base.theme = { ...this._base.theme, [k]: s[k] }; }
+      for (const k of Object.keys(s)) if (cur[k] === s[k]) { delete cur[k]; if (k === 'idle_home' || k === 'energy' || k === 'nav' || ED_KEYS.includes(k) || k.startsWith('alarm_')) this._base[k] = s[k]; else { this._base.theme = { ...this._base.theme, [k]: s[k] }; if (s[k] === null) delete this._base.theme[k]; } }
     } catch (e) {
       console.warn('[glass-home] speichern', e);
       this._st = {}; // zurück auf den gemeinsamen Stand
@@ -2650,6 +2656,8 @@ ACTIONS.alloff = (c) => {
 // Die Werte werden in die Dashboard-Konfiguration in Home Assistant geschrieben und gelten damit auf allen Geräten.
 const IDLE_STEPS = [0, 1, 2, 3, 5, 10, 15, 30, 60];
 const SETTING_KEYS = ['idle_home', 'mode', 'light_from', 'light_until', 'toggle', 'alarm_jump', 'alarm_show', 'alarm_light', 'energy', 'nav'];
+const THEME_KEYS = ['mode', 'light_from', 'light_until', 'toggle', 'sensor', 'dark_below', 'light_above', 'background', 'background_dark'];
+const ED_THEME = THEME_KEYS.slice(4); // pflegt der Editor, die ersten vier haben eigene Schalter
 const LIGHT_STEPS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 0]; // 0 = bleibt an
 
 PAGES.settings = {
@@ -2728,7 +2736,7 @@ let edKeep = null; // { j: Stand, undo, v: Ansicht, t: letzte Änderung, in: let
 // Die Energie-Seite heißt hier „Startseite“, solange sie es ist
 function setTabs(c) {
   const e = c.editable(), has = (id) => c.cfg.pages.some((p) => p.id === id), en = has('energy') ? [['energy', c._homeId() === 'energy' ? 'Startseite' : 'Energie']] : [];
-  return [['general', 'Allgemein'], ...en, ...(has('home') ? [['home', 'Übersicht']] : []), ...['rooms', 'climate', 'covers', 'cameras', 'vacuum', 'planer', 'other'].filter((k) => pageShown(e, k)).map((k) => [k, ED_SECTIONS[k].n]), ...(c.cfg.groupalarm && pageShown(e, 'groupalarm') ? [['groupalarm', 'Groupalarm']] : [])];
+  return [['general', 'Allgemein'], ...en, ...(has('energy') ? [['bins', ED_SECTIONS.bins.n]] : []), ...(has('home') ? [['home', 'Übersicht']] : []), ...['rooms', 'climate', 'covers', 'cameras', 'vacuum', 'planer', 'other'].filter((k) => pageShown(e, k)).map((k) => [k, ED_SECTIONS[k].n]), ...(c.cfg.groupalarm && pageShown(e, 'groupalarm') ? [['groupalarm', 'Groupalarm']] : [])];
 }
 ACTIONS.settab = (c, t) => { c.ui.setTab = t; c.update(true); c._main.scrollTop = 0; };
 
@@ -4646,67 +4654,89 @@ return {
 })();
 
 // ---------------------------------------------------------------- Energie: Mülltonnen neben dem Haus
-// energy.bins: { on, days, calendar }. Termine kommen aus den Kalendern der Karte, erkannt am Titel.
-// Ab `days` Tage vorher leuchtet die Tonne in ihrer Farbe und wird sanft größer und kleiner, am Abholtag blinkt sie, die übrigen stehen durchscheinend daneben. Antippen zeigt die Termine.
-const BIN_STD = { on: true, days: 3 };
+// energy.bins: { on, days, blink, blink_hour, calendar, types: [{ id, name, color, shape, words }], assign: { Termin: id } }. Termine kommen aus den Kalendern der Karte.
+// Ab `days` Tage vorher leuchtet die Tonne in ihrer Farbe und wird sanft größer und kleiner, am Abholtag (oder `blink` Tage vorher, ab `blink_hour` Uhr) blinkt sie, die übrigen stehen durchscheinend daneben. Antippen zeigt die Termine.
+const BIN_STD = { on: true, days: 3, blink: 0, blink_hour: 0 }; // blink: -1 = nie
+const BIN_TYPES = [
+  { id: 'bio', name: 'Bio', color: '#8a5a36', shape: 'tonne', words: ['bio'] },
+  { id: 'rest', name: 'Restmüll', color: '#3a404c', shape: 'tonne', words: ['rest'] },
+  { id: 'papier', name: 'Papier', color: '#2f6fd0', shape: 'tonne', words: ['papier', 'pappe'] },
+  { id: 'gelb', name: 'Gelber Sack', color: '#f4cf3a', shape: 'sack', words: ['gelb', 'wertstoff'] },
+];
+const BIN_COLORS = ['#8a5a36', '#3a404c', '#2f6fd0', '#f4cf3a', '#3f9b57', '#c9463d', '#e88a2e', '#8b93a3', '#7a55c7'];
+const binTypes = (bins) => (Array.isArray(bins?.types) ? bins.types : BIN_TYPES);
 const binCfg = (c) => ({ ...BIN_STD, ...(c.cfg.energy.bins || {}) });
+// Welche Tonne ein Kalendereintrag meint: feste Zuordnung zuerst ('' = keine), sonst das erste passende Suchwort. fest: false = nur Suchwörter
+function binOf(bins, title, fest = true) {
+  const l = binTypes(bins), t = String(title || '').trim(), z = fest && Object.hasOwn(bins?.assign || {}, t) ? bins.assign[t] : null;
+  if (z === '') return null;
+  return l.find((x) => z && x.id === z) || l.find((x) => arr(x.words).some((w) => w && t.toLowerCase().includes(String(w).toLowerCase()))) || null;
+}
 const EnTonnen = (() => {
-// k Körper, d Deckel, l Kante, h dasselbe leuchtend, s Schein
-const ART = {
-  bio: { n: 'Bio', re: /bio/i, k: '#8a5a36', d: '#6f4526', l: '#b07c50', s: '#ff9d4d', h: ['#d9803a', '#b8642a', '#ffc48e'] },
-  rest: { n: 'Restmüll', re: /rest/i, k: '#3a404c', d: '#262b35', l: '#667085', s: '#e4ebfa', h: ['#59627a', '#434b60', '#eef3ff'] },
-  papier: { n: 'Papier', re: /papier|pappe|altpapier/i, k: '#2f6fd0', d: '#2357a8', l: '#6a9df0', s: '#4c97ff', h: ['#3f8dff', '#2a70e6', '#b9d6ff'] },
-  gelb: { n: 'Gelber Sack', re: /gelb|wertstoff/i, k: '#f4cf3a', d: '#d9b021', l: '#fff0a0', s: '#ffdf3d', h: ['#ffe04a', '#eebd17', '#fffbd6'] },
+// k Körper, d Deckel, l Kante, h dasselbe leuchtend, s Schein. Für andere Farben wird der Satz berechnet
+const SATZ = {
+  '#8a5a36': { k: '#8a5a36', d: '#6f4526', l: '#b07c50', s: '#ff9d4d', h: ['#d9803a', '#b8642a', '#ffc48e'] },
+  '#3a404c': { k: '#3a404c', d: '#262b35', l: '#667085', s: '#e4ebfa', h: ['#59627a', '#434b60', '#eef3ff'] },
+  '#2f6fd0': { k: '#2f6fd0', d: '#2357a8', l: '#6a9df0', s: '#4c97ff', h: ['#3f8dff', '#2a70e6', '#b9d6ff'] },
+  '#f4cf3a': { k: '#f4cf3a', d: '#d9b021', l: '#fff0a0', s: '#ffdf3d', h: ['#ffe04a', '#eebd17', '#fffbd6'] },
 };
-const REIHE = Object.keys(ART), HAUS = { x: 776, dx: 33, s: 1 }, CARPORT = { x: 871, dx: 29.5, s: 0.94 }; // ohne Solar und Speicher stehen sie direkt am Haus
+const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+function farben(x) {
+  const c = /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color.toLowerCase() : '#8b93a3';
+  return (SATZ[c] ||= { k: c, d: mix(c, '#000000', 0.24), l: mix(c, '#ffffff', 0.35), s: mix(c, '#ffffff', 0.25), h: [mix(c, '#ffffff', 0.18), mix(c, '#000000', 0.06), mix(c, '#ffffff', 0.68)] });
+}
+const HAUS = { x: 776, dx: 33, s: 1 }, CARPORT = { x: 871, dx: 29.5, s: 0.94 }; // ohne Solar und Speicher stehen sie direkt am Haus
+// mehr als vier Tonnen rücken zusammen, damit die Reihe gleich breit bleibt
+const platz = (technik, n) => { const p = technik ? CARPORT : HAUS, z = n > 4 ? 3 / (n - 1) : 1; return { x: p.x, dx: p.dx * z, s: p.s * Math.max(0.6, z ** 0.6) }; };
 
 // Kommende Abholtage je Tonne, der nächste zuerst. Eigener Abruf über 60 Tage, damit auch die Termine danach da sind
 function termine(c, cfg) {
   const t0 = +dayStart(), o = {};
   for (const e of c.load('tonnen', 36e5, () => c.fetchEvents(60)) || c.events()) {
     if (cfg.calendar && e.cal !== cfg.calendar) continue;
-    const d = dayStart(e.s), a = REIHE.find((k) => ART[k].re.test(e.title || ''));
-    if (a && +d >= t0 && !(o[a] ||= []).some((x) => +x === +d)) o[a].push(d);
+    const d = dayStart(e.s), x = binOf(cfg, e.title), a = x && binTypes(cfg).indexOf(x);
+    if (x && +d >= t0 && !(o[a] ||= []).some((x) => +x === +d)) o[a].push(d);
   }
   for (const a in o) o[a].sort((p, q) => p - q);
   return o;
 }
 // Fußpunkt 0/0, 28 breit und 46 hoch
-function tonne(a, hell) {
-  const A = ART[a], [k, d, l] = hell ? A.h : [A.k, A.d, A.l];
-  if (a === 'gelb') return `<path d="M-13-1C-18-10-15-24-5-30L-3-33H3L5-30C15-24 18-10 13-1Q0 2-13-1Z" fill="${k}"/><path d="M-3-33Q-9-38-7-42-3-40 0-37 3-41 7-42 8-37 3-33Z" fill="${k}"/><path d="M-4-32.5H4" stroke="${d}" stroke-width="2.4" stroke-linecap="round"/><path d="M-3-29Q-7-20-6-10M4-28Q8-19 6-7" stroke="${d}" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M-9.5-20Q-12-13-10.5-7" stroke="${l}" stroke-width="2" fill="none" stroke-linecap="round"/><path class="snw nur" d="M-8-28Q-4-33 0-32.5 5-32 8-27 3-30 0-29-4-28-8-28Z"/>`;
+function tonne(x, hell) {
+  const A = farben(x), [k, d, l] = hell ? A.h : [A.k, A.d, A.l];
+  if (x.shape === 'sack') return `<path d="M-13-1C-18-10-15-24-5-30L-3-33H3L5-30C15-24 18-10 13-1Q0 2-13-1Z" fill="${k}"/><path d="M-3-33Q-9-38-7-42-3-40 0-37 3-41 7-42 8-37 3-33Z" fill="${k}"/><path d="M-4-32.5H4" stroke="${d}" stroke-width="2.4" stroke-linecap="round"/><path d="M-3-29Q-7-20-6-10M4-28Q8-19 6-7" stroke="${d}" stroke-width="1.3" fill="none" stroke-linecap="round"/><path d="M-9.5-20Q-12-13-10.5-7" stroke="${l}" stroke-width="2" fill="none" stroke-linecap="round"/><path class="snw nur" d="M-8-28Q-4-33 0-32.5 5-32 8-27 3-30 0-29-4-28-8-28Z"/>`;
   return `<circle cx="9.5" cy="-3.5" r="4" fill="#1b2130"/><circle cx="9.5" cy="-3.5" r="1.5" fill="#7d889d"/><path d="M-13-38H13L10.5-1.5Q10.4 0 9 0H-9Q-10.4 0-10.5-1.5Z" fill="${k}"/><path d="M-9.5-34L-8-4" stroke="${l}" stroke-width="2" stroke-linecap="round" opacity=".75"/><path d="M-3.5-33V-6M3.5-33V-6" stroke="${d}" stroke-width="1.4" stroke-linecap="round" opacity=".7"/><path d="M-15-38Q-14-45-8-45.5H9Q14-45 15-38Z" fill="${d}"/><path d="M-11-42.5Q-9-43.7-6-43.7H7" stroke="${l}" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".8"/>${R(-15.5, -39.5, 31, 3, d, 'rx="1.5"')}<rect class="snw nur" x="-12" y="-47.5" width="24" height="3.5" rx="1.7"/>`;
 }
 const R = (x, y, w, h, f, e = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${e}/>`;
-// heute: am Abholtag blinkt sie, davor wird sie nur sanft größer und kleiner
-const stueck = (a, x, y, s, an, heute) => `<g${heute ? ' class="bnh"' : ''} transform="translate(${x} ${y}) scale(${s})">${an && !heute ? `<ellipse class="bns" cy="-22" rx="40" ry="46" fill="url(#bn-${a})"/>` : ''}<ellipse cy="1" rx="17" ry="2.6" fill="#0b1530" opacity=".3"/>${an
-  ? `${heute ? `<g class="bnd">${tonne(a)}</g>` : ''}<g class="bnp">${tonne(a, true)}</g>` : `<g opacity=".32" filter="url(#tone)">${tonne(a)}</g>`}</g>`;
+// heute: sie blinkt, davor wird sie nur sanft größer und kleiner
+const stueck = (t, i, x, y, s, an, heute) => `<g${heute ? ' class="bnh"' : ''} transform="translate(${x} ${y}) scale(${s})">${an && !heute ? `<ellipse class="bns" cy="-22" rx="40" ry="46" fill="url(#bn-${i})"/>` : ''}<ellipse cy="1" rx="17" ry="2.6" fill="#0b1530" opacity=".3"/>${an
+  ? `${heute ? `<g class="bnd">${tonne(t)}</g>` : ''}<g class="bnp">${tonne(t, true)}</g>` : `<g opacity=".32" filter="url(#tone)">${tonne(t)}</g>`}</g>`;
 
-const DEFS = `<defs>${REIHE.map((a) => `<radialGradient id="bn-${a}"><stop offset="0" stop-color="${ART[a].s}" stop-opacity=".85"/><stop offset=".45" stop-color="${ART[a].s}" stop-opacity=".38"/><stop offset="1" stop-color="${ART[a].s}" stop-opacity="0"/></radialGradient>`).join('')}</defs>`;
-const nah = (cfg, d) => dayDiff(d) <= cfg.days;
-const daVon = (o) => REIHE.filter((a) => o[a]);
+const defs = (l) => `<defs>${l.map((x, i) => { const { s } = farben(x); return `<radialGradient id="bn-${i}"><stop offset="0" stop-color="${s}" stop-opacity=".85"/><stop offset=".45" stop-color="${s}" stop-opacity=".38"/><stop offset="1" stop-color="${s}" stop-opacity="0"/></radialGradient>`; }).join('')}</defs>`;
+const blinkt = (cfg, d) => { const n = Number(cfg.blink), t = new Date(d); if (n < 0) return false; t.setDate(t.getDate() - n); t.setHours(Number(cfg.blink_hour) || 0); return Date.now() >= +t; };
+const nah = (cfg, d) => dayDiff(d) <= cfg.days || blinkt(cfg, d);
+const daVon = (o) => Object.keys(o).map(Number);
 // g Bodenhöhe, technik: Solar oder Speicher vorhanden
 function bauen(c, g, technik) {
   const cfg = binCfg(c); if (!cfg.on) return '';
   const o = termine(c, cfg), da = daVon(o); if (!da.length) return ''; // kein Abfallkalender
-  const P = technik ? CARPORT : HAUS, an = (a) => !!o[a] && nah(cfg, o[a][0]);
-  const teil = (v) => REIHE.filter((a) => an(a) === v).map((a) => stueck(a, P.x + REIHE.indexOf(a) * P.dx, g, P.s, v, v && dayDiff(o[a][0]) === 0)).join('');
-  return DEFS + teil(false) + teil(true);
+  const l = binTypes(cfg), P = platz(technik, l.length), an = (a) => !!o[a] && nah(cfg, o[a][0]);
+  const teil = (v) => l.map((x, a) => a).filter((a) => an(a) === v).map((a) => stueck(l[a], a, P.x + a * P.dx, g, P.s, v, v && blinkt(cfg, o[a][0]))).join('');
+  return defs(l) + teil(false) + teil(true);
 }
 // Antippfläche über der ganzen Reihe: [links, oben, breit, hoch]
 function flaeche(c, g, technik) {
   const cfg = binCfg(c); if (!cfg.on || !daVon(termine(c, cfg)).length) return null;
-  const P = technik ? CARPORT : HAUS; return [P.x - 18, g - 62, (REIHE.length - 1) * P.dx + 36, 74];
+  const n = binTypes(cfg).length, P = platz(technik, n); return [P.x - 18, g - 62, (n - 1) * P.dx + 36, 74];
 }
 const wann = (d) => { const n = dayDiff(d); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : `in ${n} Tagen`; };
 // Fenster: je Tonne der nächste Termin und der danach, die nächste Abholung zuerst
 function fenster(c) {
-  const cfg = binCfg(c), o = termine(c, cfg), l = daVon(o).sort((p, q) => o[p][0] - o[q][0]); if (!l.length) return null;
+  const cfg = binCfg(c), T = binTypes(cfg), o = termine(c, cfg), l = daVon(o).sort((p, q) => o[p][0] - o[q][0]); if (!l.length) return null;
   const erste = l.filter((a) => +o[a][0] === +o[l[0]][0]), tag = (d, x) => d.toLocaleDateString(DE, x);
-  return enWrap(c, `<div class="enph"><div class="ebi">${ic('trash')}</div><div class="eti"><b>Müllabfuhr</b><span>${wann(o[l[0]][0])}: ${erste.map((a) => ART[a].n).join(', ')}</span></div><button class="rb" data-act="enzu">${ic('x')}</button></div>
-    <div class="etn${c.cfg.energy.motion === false ? ' still' : ''}">${l.map((a) => { const [d, danach] = o[a]; return `<div class="${nah(cfg, d) ? 'an' : ''}" style="--t:${ART[a].s}"><svg viewBox="-20 -50 40 54">${tonne(a, true)}</svg><span>${ART[a].n}</span><b>${wann(d)}</b><strong>${tag(d, { weekday: 'long' })}<br>${tag(d, { day: 'numeric', month: 'long' })}</strong><i>${danach ? 'danach ' + tag(danach, { weekday: 'short', day: 'numeric', month: 'numeric' }) : '&nbsp;'}</i></div>`; }).join('')}</div>`, ART[l[0]].s);
+  return enWrap(c, `<div class="enph"><div class="ebi">${ic('trash')}</div><div class="eti"><b>Müllabfuhr</b><span>${wann(o[l[0]][0])}: ${erste.map((a) => esc(T[a].name || 'Tonne')).join(', ')}</span></div><button class="rb" data-act="enzu">${ic('x')}</button></div>
+    <div class="etn${c.cfg.energy.motion === false ? ' still' : ''}">${l.map((a) => { const [d, danach] = o[a]; return `<div class="${nah(cfg, d) ? 'an' : ''}" style="--t:${farben(T[a]).s}"><svg viewBox="-20 -50 40 54">${tonne(T[a], true)}</svg><span>${esc(T[a].name || 'Tonne')}</span><b>${wann(d)}</b><strong>${tag(d, { weekday: 'long' })}<br>${tag(d, { day: 'numeric', month: 'long' })}</strong><i>${danach ? 'danach ' + tag(danach, { weekday: 'short', day: 'numeric', month: 'numeric' }) : '&nbsp;'}</i></div>`; }).join('')}</div>`, farben(T[l[0]]).s);
 }
-return { bauen, flaeche, fenster };
+return { bauen, flaeche, fenster, bild: (x) => `<svg viewBox="-20 -50 40 54">${tonne(x)}</svg>` };
 })();
 
 // ---------------------------------------------------------------- Energie: Weihnachtsdesign mit Zeitraum
@@ -5312,14 +5342,6 @@ function xmRow(c) {
 const xmSet = (c, p) => { c.setSetting('energy', { ...c.cfg.energy, xmas: { ...c.cfg.energy.xmas, ...p } }); c.update(true); };
 ACTIONS.enxmas = (c) => xmSet(c, { on: !xmCfg(c).on });
 ACTIONS.enxdat = (c, a) => { const [k, n] = enCut(a), d = xmDatum(xmCfg(c)[k]); d.setDate(d.getDate() + Number(n)); xmSet(c, { [k]: String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }); };
-// Mülltonnen: Schalter und Vorlauf in Tagen
-function binRow(c) {
-  const x = binCfg(c), b = (d, t) => `<button class="rb" data-act="enbind:${d}">${t}</button>`;
-  return `<div class="ar"><div class="ni greenb">${ic('trash')}</div><div class="nt"><b>Mülltonnen am Haus</b></div>${x.on ? `<div class="stp enp">${b(-1, '−1')}<div class="set">${x.days} ${x.days === 1 ? 'Tag' : 'Tage'}</div>${b(1, '+1')}</div>` : ''}<div class="sw${x.on ? ' on' : ''}" data-act="enbins"></div></div>`;
-}
-const binSet = (c, p) => { c.setSetting('energy', { ...c.cfg.energy, bins: { ...c.cfg.energy.bins, ...p } }); c.update(true); };
-ACTIONS.enbins = (c) => binSet(c, { on: !binCfg(c).on });
-ACTIONS.enbind = (c, d) => binSet(c, { days: clamp(binCfg(c).days + Number(d), 0, 14) });
 function enSettings(c) {
   if (!c.cfg.pages.some((p) => p.id === 'energy')) return '';
   const dev = c.cfg.energy.group === 'devices';
@@ -5334,7 +5356,6 @@ function enSettings(c) {
     <div class="ar"><div class="ni blue">${ic('cloud')}</div><div class="nt"><b>Himmel und Wetter bewegt</b></div><div class="sw${c.cfg.energy.motion === false ? '' : ' on'}" data-act="enmotion"></div></div>
     <div class="ar"><div class="ni greenb">${ic('sparkles')}</div><div class="nt"><b>Landschaft folgt der Jahreszeit</b></div><div class="sw${c.cfg.energy.season === false ? '' : ' on'}" data-act="enseason"></div></div>
     ${xmRow(c)}
-    ${binRow(c)}
     <div class="cap sub enpr">Haus aufteilen nach<div class="seg"><div class="si" style="left:${dev ? '50%' : '4px'};width:calc(50% - 4px)"></div>
       <button data-act="engroup:rooms">Räume</button><button data-act="engroup:devices">Geräte</button></div></div>
     <div class="cap sub enpr">Preise<div class="seg"><div class="si" style="left:${c.cfg.energy.per === 'minute' ? '4px' : '50%'};width:calc(50% - 4px)"></div>
@@ -5372,7 +5393,7 @@ const ED_ICONS = Object.keys(ICONS).filter((k) => !['dots', 'gear', 'left', 'rig
 const ED_KINDS = {
   climate: [/^climate\./], temperature: [/^sensor\./, ['temperature']], humidity: [/^sensor\./, ['humidity']], co2: [/^sensor\./, ['carbon_dioxide']], battery: [/^sensor\./, ['battery']],
   light: [/^(light|switch|input_boolean)\./], cover: [/^cover\./], camera: [/^(camera|image)\./], image: [/^(image|camera)\./], vacuum: [/^vacuum\./], weather: [/^weather\./], calendar: [/^calendar\./], todo: [/^todo\./], person: [/^(person|device_tracker)\./],
-  opening: [/^binary_sensor\./, ['window', 'door', 'opening', 'garage_door']], binary: [/^binary_sensor\./], sensor: [/^sensor\./], state: [/^(binary_sensor|sensor|input_boolean|switch|lock|cover)\./], rate: [/^sensor\./, ['data_rate']],
+  lux: [/^sensor\./, ['illuminance']], opening: [/^binary_sensor\./, ['window', 'door', 'opening', 'garage_door']], binary: [/^binary_sensor\./], sensor: [/^sensor\./], state: [/^(binary_sensor|sensor|input_boolean|switch|lock|cover)\./], rate: [/^sensor\./, ['data_rate']],
   press: [/^(button|input_button|script|scene|switch|input_boolean)\./], toggle: [/^(input_boolean|switch|automation)\./], select: [/^(select|input_select)\./], tracker: [/^device_tracker\./], lock: [/^lock\./], alarm: [/^alarm_control_panel\./], switch: [/^(switch|input_boolean)\./], any: [/./],
 };
 const ED_NAMED = { violet: '#7c70ec', tan: '#c4aa8a', blue: '#5c80ec', sand: '#d6ccba', red: '#e86e5a', greenb: '#4ab886' };
@@ -5383,7 +5404,7 @@ const F = {
   ent: (k, n, d, x) => ({ t: 'ent', k, n, d, ...x }), text: (k, n, ph, x) => ({ t: 'text', k, n, ph, ...x }), nr: (k, n, ph) => ({ t: 'text', k, n, ph, as: 'nr' }),
   words: (k, n, ph) => ({ t: 'text', k, n, ph, as: 'words' }), nrs: (k, n, ph) => ({ t: 'text', k, n, ph, as: 'nrs' }),
   num: (k, n, std, step, lo, hi, u = '') => ({ t: 'num', k, n, std, step, lo, hi, u }), sw: (k, n, std = false, sub = '') => ({ t: 'sw', k, n, std, sub }),
-  opt: (k, n, o, std) => ({ t: 'opt', k, n, o, std }), icon: (std) => ({ t: 'icon', k: 'icon', n: 'Symbol', std }), color: (hex) => ({ t: 'color', k: 'color', n: 'Farbe', hex }),
+  opt: (k, n, o, std) => ({ t: 'opt', k, n, o, std }), icon: (std) => ({ t: 'icon', k: 'icon', n: 'Symbol', std }), color: (hex) => ({ t: 'color', k: 'color', n: 'Farbe', hex }), multi: (k, n, o) => ({ t: 'multi', k, n, o }),
   time: (k, n) => ({ t: 'time', k, n }), map: (k, n) => ({ t: 'map', k, n }), pages: () => ({ t: 'pages', k: 'pages' }), area: () => ({ t: 'area', k: 'area', n: 'Bereich' }),
   // Liste: n = ein Eintrag, i = Felder eines Eintrags, add = Entitätsart | 'leer' | 'area' | [[Name, Vorgabe], …]
   list: (k, n, add, i, x) => ({ t: 'list', k, n, add, i, ...x }), ents: (k, n, d) => ({ t: 'ents', k, n, d }),
@@ -5400,7 +5421,7 @@ const edDevice = (place) => (o, c) => {
   if (o.type === 'calendar') return [['', edName, F.icon('calendar'), F.opt('calendar', 'Kalender', arr(c.calendars).map(ent).map((k) => [k.name || k.entity, k.name || k.entity])), ...wo]];
   if (o.type === 'todo') return [['', edName, F.ent('entity', 'Liste', 'todo'), F.icon('cart'), ...wo]];
   return [['', edName, F.ent('entity', 'Gerät', 'any'), F.icon('info'), ...wo], ['Anzeige', F.sw('status', 'Zustand anzeigen', true), F.ent('secondary', 'Zweiter Wert', 'sensor'), F.map('states', 'Eigene Texte')],
-    ['Ein- und ausschalten', F.ent('on', 'Taste „An“', 'press'), F.ent('off', 'Taste „Aus“', 'press'), F.words('off_states', 'Gilt als aus', 'standby, off'), F.sw('split', 'Zwei Tasten statt Schalter')], ['Meldungen', F.list('problems', 'Meldung', 'state', edProblem)]];
+    ['Ein- und ausschalten', F.num('on_timeout', 'Ohne Meldung aus nach', 60, 5, 5, 600, ' min'), F.ent('on', 'Taste „An“', 'press'), F.ent('off', 'Taste „Aus“', 'press'), F.words('off_states', 'Gilt als aus', 'standby, off'), F.sw('split', 'Zwei Tasten statt Schalter')], ['Meldungen', F.list('problems', 'Meldung', 'state', edProblem)]];
 };
 const ED_NOW = [['Gerät', { place: 'other' }], ['Internet', { type: 'internet', name: 'Internet', place: 'other' }], ['Nächster Termin', { type: 'calendar', icon: 'calendar', place: 'other' }], ['Einkaufsliste', { type: 'todo', place: 'other' }], ['Lüften empfohlen', { type: 'ventilation', place: 'other' }]];
 const edPart = (d, i) => () => [['', edName, F.ent('entity', 'Gerät', d), ...(i ? [F.icon(i)] : [])]];
@@ -5408,13 +5429,18 @@ const edVacModes = (c, h) => arr(h?.states[c.vacuum?.mode_entity]?.attributes.op
 
 // ---------- Bereiche: [Überschrift, Feld, Feld, …]
 const ED_SECTIONS = {
-  general: { n: 'Allgemein', g: () => [['Seiten', F.pages()], ['Kopfzeile', F.ent('weather', 'Wetter', 'weather'), F.sw('demo', 'Platzhalter anzeigen', false, 'Beispielgeräte, die es noch nicht gibt'), F.opt('ambient', 'Hintergrund', [[false, 'Schlicht'], [true, 'Wolken'], ['motion', 'Bewegt']], true)],
-    ['Hinweise oben rechts', F.list('alerts', 'Hinweis', 'state', () => [['', F.text('text', 'Text'), F.ent('entity', 'Gerät', 'state'), F.text('state', 'Bei Zustand', 'on'), F.icon('alert')]])], ['Personen oben rechts', F.list('people', 'Person', 'person', edPart('person'))]] },
+  general: { n: 'Allgemein', g: (c) => [['Seiten', F.pages()], ['Kopfzeile', F.ent('weather', 'Wetter', 'weather'), F.sw('demo', 'Platzhalter anzeigen', false, 'Beispielgeräte, die es noch nicht gibt'), F.opt('ambient', 'Hintergrund', [[false, 'Schlicht'], [true, 'Wolken'], ['motion', 'Bewegt']], true)],
+    ['Hell und dunkel', F.ent('theme/sensor', 'Helligkeitssensor', 'lux'), ...(c.theme?.sensor ? [F.num('theme/dark_below', 'Dunkel unter', 10, 1, 0, 500, ' lx'), F.num('theme/light_above', 'Hell über', 20, 1, 1, 1000, ' lx')] : []), F.text('theme/background', 'Hintergrund hell', 'CSS, z. B. #5a8fd8'), F.text('theme/background_dark', 'Hintergrund dunkel', 'CSS, z. B. #0b1024')],
+    ['Hinweise oben rechts', F.list('alerts', 'Hinweis', 'state', () => [['', F.text('text', 'Text'), F.ent('entity', 'Gerät', 'state'), F.text('state', 'Bei Zustand', 'on'), F.icon('alert')]])], ['Personen oben rechts', F.list('people', 'Person', 'person', edPart('person'))],
+    ['Technik', F.opt('kiosk', 'Vollbild', [['auto', 'Mit ?kiosk'], [true, 'Immer'], [false, 'Nie']], 'auto'), F.sw('auto_reload', 'Neue Version selbst laden', true), F.opt('scaling', 'Skalierung', [[undefined, 'Normal'], ['transform', 'Für alte Browser']])]] },
+  bins: { n: 'Mülltonnen', g: (c, h) => [['', F.sw('energy/bins/on', 'Am Haus zeigen', true), F.num('energy/bins/days', 'Leuchtet vorher', 3, 1, 0, 14, ' Tage'), F.opt('energy/bins/blink', 'Blinkt ab', [[0, 'Abholtag'], [1, '1 Tag vorher'], [2, '2 Tage'], [3, '3 Tage'], [-1, 'Nie']], 0), ...(Number(c.energy?.bins?.blink ?? 0) >= 0 ? [F.num('energy/bins/blink_hour', 'Uhrzeit dafür', 0, 1, 0, 23, ' Uhr')] : []), F.opt('energy/bins/calendar', 'Kalender', [[undefined, 'Alle'], ...arr(c.calendars).map(ent).map((k) => k.name || h?.states[k.entity]?.attributes.friendly_name || k.entity).map((n) => [n, n])])],
+    ['Tonnen', F.list('energy/bins/types', 'Tonne', 'leer', () => [['', edName, F.opt('shape', 'Form', [['tonne', 'Tonne'], ['sack', 'Sack']], 'tonne'), F.color(BIN_COLORS), F.words('words', 'Suchwörter', 'z. B. Bio, Grün')]], { neu: () => ({ id: `t${Date.now().toString(36)}`, name: '', color: '#3f9b57', shape: 'tonne' }), bild: (o) => EnTonnen.bild(o) })],
+    ['Welcher Termin gehört wozu?', { t: 'assign', k: 'energy/bins/assign' }]] },
   home: { n: 'Übersicht', g: () => [['Kacheln', F.sw('weather_tile', 'Wetter', true), F.sw('calendar_tile', 'Kalender')],
     ['Szenen', F.list('scenes', 'Szene', [['Szene oder Skript', {}], ['Alle Lichter aus', { name: 'Alles aus', icon: 'power', action: 'lights_off' }]], (o) => [['', edName, ...(o.action ? [] : [F.ent('entity', 'Auslöser', 'press')]), F.icon('sparkles'), F.text('confirm', 'Nachfrage', 'ohne Nachfrage')]])],
     ['Sicherheit', F.ent('security/alarm', 'Alarmanlage', 'alarm'), F.list('security/locks', 'Schloss', 'lock', edPart('lock'))], ['Türen', F.list('security/doors', 'Tür', 'opening', edPart('opening'))], ['Fenster', F.list('security/windows', 'Fenster', 'opening', edPart('opening'))],
     ['Melder', F.list('security/sensors', 'Melder', 'binary', () => [['', F.ent('entity', 'Gerät', 'binary'), F.text('text', 'Text bei Meldung'), F.text('ok', 'Text sonst')]])]] },
-  rooms: { n: 'Räume', g: () => [['', F.list('rooms', 'Raum', 'area', () => [['', edName, F.area()], ['Lichter', F.list('lights', 'Licht', 'light', edLight, { std: 'lamp' })], ['Klima', ...edKlima, F.sw('outdoor', 'Außenbereich', false, 'Zählt nicht zum Raumklima')], ['Fenster', F.ents('windows', 'Fenster', 'opening')],
+  rooms: { n: 'Räume', g: () => [['', F.list('rooms', 'Raum', 'area', () => [['', edName, F.area(), F.text('light_group', 'Lichtgruppe', 'wie der Raum')], ['Lichter', F.list('lights', 'Licht', 'light', edLight, { std: 'lamp' })], ['Klima', ...edKlima, F.sw('outdoor', 'Außenbereich', false, 'Zählt nicht zum Raumklima')], ['Fenster', F.ents('windows', 'Fenster', 'opening')],
     ['Weitere Geräte', F.list('devices', 'Gerät', 'any', edDevice(false))], ['Im Raum ausblenden', F.ents('hide', 'Gerät', 'any')]])]] },
   climate: { n: 'Heizung', g: () => [['', F.ent('climate/main', 'Heizungsanlage', 'climate'), F.text('climate/title', 'Titel', 'Heizung'), F.num('climate/boost_temperature', 'Boost', 25, 0.5, 5, 30, '°'), F.num('climate/step', 'Schritt bei + und −', 0.5, 0.1, 0.1, 2, '°')],
     ['Heizkörper', F.list('climate/cards', 'Heizkörper', 'area', () => [['', edName, ...edKlima], ['Fenster', F.ents('windows', 'Fenster', 'opening')]], { own: true })],
@@ -5425,23 +5451,27 @@ const ED_SECTIONS = {
     ['Auslassen', F.text('covers/skip/label', 'Überschrift', 'Heute Abend auslassen'), F.list('covers/skip/items', 'Schalter', 'switch', edPart('switch'))]] },
   cameras: { n: 'Kameras', g: () => [['Kameras', F.list('cameras/items', 'Kamera', 'camera', () => [['', edName, F.ent('entity', 'Kamera', 'camera'), F.text('sub', 'Zusatz'), F.sw('live', 'Live-Bild', true)], ['Anzeigen auf dem Bild', F.ent('motion', 'Bewegung', 'binary'), F.ent('person', 'Person', 'binary'), F.ent('battery', 'Akku', 'battery')], ['Größe', F.num('width', 'Breite', 1, 1, 1, 4, '×')]])],
     ['Darstellung', F.opt('cameras/live', 'Bild', [[true, 'Live'], ['mjpeg', 'Einfach'], [false, 'Standbild']], true), F.num('cameras/refresh', 'Standbild alle', 10, 1, 2, 120, ' s'), F.opt('cameras/columns', 'Nebeneinander', [[undefined, 'Automatisch'], [1, '1'], [2, '2'], [3, '3'], [4, '4']])],
-    ['Eigene Aufteilung', F.nrs('cameras/rows', 'Kameras je Zeile', 'z. B. 1, 4'), F.nrs('cameras/heights', 'Höhe der Zeilen', 'z. B. 2, 1')]] },
+    ['Eigene Aufteilung', F.nrs('cameras/rows', 'Kameras je Zeile', 'z. B. 1, 4'), F.nrs('cameras/heights', 'Höhe der Zeilen', 'z. B. 2, 1'), F.num('cameras/visible_rows', 'Zeilen auf dem Bildschirm', 2, 1, 1, 4), F.num('cameras/per_row', 'Höchstens je Zeile', 4, 1, 1, 8), F.num('cameras/min_height', 'Mindesthöhe', 140, 10, 80, 600, ' px')]] },
   vacuum: { n: 'Saugroboter', g: (c, h) => [['', F.ent('vacuum/entity', 'Saugroboter', 'vacuum'), F.text('vacuum/brand', 'Name'), F.text('vacuum/model', 'Modell'), F.ent('vacuum/map', 'Karte', 'image'), F.ent('vacuum/battery', 'Akku', 'battery'), F.ent('vacuum/status', 'Status', 'sensor'), F.ent('vacuum/last_clean', 'Letzte Reinigung', 'sensor')],
-    ['Räume auf der Karte', F.list('vacuum/rooms', 'Raum', 'leer', () => [['', edName, F.nr('id', 'Nummer beim Roboter')], ['Lage auf der Karte', F.num('x', 'Von links', 50, 0.5, 0, 100, ' %'), F.num('y', 'Von oben', 50, 0.5, 0, 100, ' %')], ['Schätzwerte', F.num('minutes', 'Dauer', 10, 1, 1, 180, ' min'), F.num('area', 'Fläche', 10, 1, 1, 300, ' m²')]]), F.opt('vacuum/segment_clean', 'Raumreinigung', [['roborock', 'Roborock'], ['dreame', 'Dreame']]), F.sw('vacuum/zone', 'Zonen aufziehen', false, 'Nur Roborock')],
+    ['Räume auf der Karte', F.list('vacuum/rooms', 'Raum', 'leer', () => [['', edName, F.nr('id', 'Nummer beim Roboter')], ['Lage auf der Karte', F.num('x', 'Von links', 50, 0.5, 0, 100, ' %'), F.num('y', 'Von oben', 50, 0.5, 0, 100, ' %')], ['Schätzwerte', F.num('minutes', 'Dauer', 10, 1, 1, 180, ' min'), F.num('area', 'Fläche', 10, 1, 1, 300, ' m²')]]), F.opt('vacuum/segment_clean', 'Raumreinigung', [['roborock', 'Roborock'], ['dreame', 'Dreame'], [typeof c.vacuum?.segment_clean === 'object' ? c.vacuum.segment_clean : { service: '', key: 'segments' }, 'Eigener Dienst']], 'roborock'), ...(typeof c.vacuum?.segment_clean === 'object' ? [F.text('vacuum/segment_clean/service', 'Dienst', 'z. B. vacuum.send_command'), F.text('vacuum/segment_clean/key', 'Feld für die Räume', 'segments')] : []), F.sw('vacuum/map_trim', 'Kartenrand abschneiden', true)],
+    ['Zonen', F.sw('vacuum/zone', 'Zonen aufziehen', false, 'Nur Roborock'), ...(c.vacuum?.zone ? [F.num('vacuum/zone/max_repeats', 'Durchgänge höchstens', 2, 1, 1, 3), F.num('vacuum/zone/min_size', 'Kleinste Kante', 0.3, 0.1, 0.1, 2, ' m'), F.num('vacuum/zone/mm_per_pixel', 'Maßstab der Karte', 12.5, 0.5, 1, 100, ' mm')] : [])],
+    ['Saugstärke', F.multi('vacuum/fan_speeds', 'Stufen', arr(h?.states[c.vacuum?.entity]?.attributes.fan_speed_list).map((o) => [o, FAN_TEXT[o] || o]))],
     ['Programme', F.ent('vacuum/mode_entity', 'Reinigungsmodus', 'select'), F.list('vacuum/modes', 'Modus', 'leer', () => [['', edName, edVacModes(c, h).length ? F.opt('option', 'Einstellung', edVacModes(c, h)) : F.text('option', 'Einstellung')]])],
     ['Schnellwahl', F.list('vacuum/presets', 'Programm', [['Taste oder Skript', {}], ['Bestimmte Räume', { rooms: [] }], ['Alle Räume', { name: 'Alles', rooms: 'all' }]], (o) => [['', edName, F.text('sub', 'Zusatz'), ...(o.rooms === undefined ? [F.ent('entity', 'Auslöser', 'press')] : o.rooms === 'all' ? [] : [F.nrs('rooms', 'Nummern der Räume', 'z. B. 3, 2')])]])],
     ['Knöpfe der Station', F.list('vacuum/dock_actions', 'Knopf', 'press', () => [['', edName, F.ent('entity', 'Schalter oder Taste', 'press'), F.icon('play'), F.text('active', 'Text beim Laufen'), F.ent('remaining', 'Restzeit', 'sensor')]])],
     ['Pflege', F.list('vacuum/maintenance', 'Teil', 'sensor', () => [['', edName, F.ent('entity', 'Restzeit', 'sensor'), F.num('max', 'Neu hält es', 100, 10, 10, 1000, ' h'), F.icon('brush')]])], ['Meldungen', F.list('vacuum/problems', 'Meldung', 'state', edProblem)]] },
   planer: { n: 'Planer', g: () => [['Kalender', F.list('calendars', 'Kalender', 'calendar', () => [['', edName, F.ent('entity', 'Kalender', 'calendar'), F.color(true)]]), F.num('planer/days', 'Tage in der Liste', 14, 1, 1, 90)],
-    ['Einkaufsliste', F.ent('planer/todo', 'Liste', 'todo'), F.text('planer/todo_name', 'Name'), F.num('planer/todo_done', 'Zuletzt gekauft', 8, 1, 0, 30)]] },
+    ['Einkaufsliste', F.ent('planer/todo', 'Liste', 'todo'), F.text('planer/todo_name', 'Name'), F.num('planer/todo_done', 'Zuletzt gekauft', 8, 1, 0, 30), F.text('planer/todo_done_name', 'Überschrift dazu', 'Zuletzt gekauft')]] },
   other: { n: 'Sonstiges', g: () => [['', F.list('now', 'Kachel', ED_NOW, edDevice(true))]] },
   groupalarm: { n: 'Groupalarm', g: () => [['Einsatz', ...[['active', 'Alarm aktiv', 'binary'], ['keyword', 'Stichwort'], ['message', 'Meldung'], ['address', 'Adresse'], ['distance', 'Entfernung'], ['priority', 'Priorität'], ['time', 'Alarmzeit'], ['units', 'Einheiten'], ['location', 'Einsatzort', 'tracker']].map(([k, n, d]) => F.ent('groupalarm/' + k, n, d || 'sensor'))],
-    ['Rückmeldung', ...[['accepted', 'Zusagen'], ['declined', 'Absagen'], ['open', 'Offen'], ['feedback', 'Meine Rückmeldung'], ['accept', 'Taste „Zusagen“', 'press'], ['decline', 'Taste „Absagen“', 'press'], ['available', 'Verfügbar', 'switch']].map(([k, n, d]) => F.ent('groupalarm/' + k, n, d || 'sensor'))], ['Mehr', F.ent('groupalarm/calendar', 'Termine', 'calendar'), F.num('groupalarm/map_zoom', 'Kartenzoom', 16, 1, 6, 18)]] },
+    ['Rückmeldung', ...[['accepted', 'Zusagen'], ['declined', 'Absagen'], ['open', 'Offen'], ['feedback', 'Meine Rückmeldung'], ['accept', 'Taste „Zusagen“', 'press'], ['decline', 'Taste „Absagen“', 'press'], ['available', 'Verfügbar', 'switch']].map(([k, n, d]) => F.ent('groupalarm/' + k, n, d || 'sensor'))], ['Mehr', F.ent('groupalarm/calendar', 'Termine', 'calendar'), F.num('groupalarm/map_zoom', 'Kartenzoom', 16, 1, 6, 18), F.text('groupalarm/map_tiles', 'Andere Karte', 'https://…/{z}/{x}/{y}.png'), F.text('groupalarm/map_credit', 'Quellenangabe', '© basemap.de / BKG')]] },
 };
-const ED_KEYS = ['pages', 'default_page', 'weather', 'demo', 'ambient', 'alerts', 'people', 'weather_tile', 'calendar_tile', 'scenes', 'security', 'rooms', 'climate', 'covers', 'cameras', 'vacuum', 'calendars', 'planer', 'now', 'groupalarm'];
+const ED_KEYS = ['pages', 'default_page', 'weather', 'demo', 'ambient', 'alerts', 'people', 'weather_tile', 'calendar_tile', 'scenes', 'security', 'rooms', 'climate', 'covers', 'cameras', 'vacuum', 'calendars', 'planer', 'now', 'groupalarm', 'energy', 'kiosk', 'auto_reload', 'scaling'];
 const edNorm = (config) => { const c = structuredClone(config); for (const k of ['covers', 'cameras']) if (Array.isArray(c[k])) c[k] = { items: c[k] }; return c; };
-// gleicher Inhalt, egal in welcher Reihenfolge die Abschnitte stehen
-const edSame = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+// gleicher Inhalt, egal in welcher Reihenfolge die Felder stehen
+const ED_BINS = 'energy/bins/types';
+const edPlain = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((x) => [x, v[x]])) : v));
+const edSame = (a, b) => edPlain(a) === edPlain(b);
 const edGet = (c, p) => p.split('/').reduce((o, k) => (o === null || o === undefined || typeof o !== 'object' ? undefined : o[k]), c);
 // setzt einen Wert, legt fehlende Stufen an und macht aus „light.x“ bei Bedarf { entity: light.x }; undefined entfernt das Feld
 function edSet(c, p, v) {
@@ -5476,8 +5506,8 @@ h4{font-size:14px;font-weight:500;color:var(--s);margin:18px 2px 8px}
 .val{display:flex;align-items:center;gap:2px}.val b{min-width:52px;text-align:center;font-weight:500}
 .del{color:var(--error-color,#c5372c);padding:0 14px;height:44px;border-radius:12px;display:flex;align-items:center;gap:8px}.del:hover{background:var(--b)}
 .row.f{padding-right:12px;gap:14px;flex-wrap:wrap}.row.f>b{font-weight:500;flex:0 1 36%;min-width:110px}.row.f>.in{flex:1;width:auto;min-width:150px;height:42px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1;justify-content:flex-end;padding:6px 0}.chips button{min-height:38px;padding:0 14px;border-radius:19px;background:var(--b)}.chips .on{background:var(--p);color:var(--k)}
-.chips .co{width:34px;min-height:34px;padding:0;border-radius:50%;border:3px solid transparent;background-clip:padding-box}.chips .co.on{border-color:currentColor;color:inherit}
+.chips{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:1;justify-content:flex-end;padding:6px 0}.chips button{min-height:38px;padding:0 14px;border-radius:19px;background:var(--b)}.chips .on{background:var(--p);color:var(--k)}
+.chips .co{width:34px;min-height:34px;padding:0;border-radius:50%;border:3px solid transparent;background-clip:padding-box}.chips .co.on{border-color:currentColor;color:inherit}.bl svg{width:26px;height:30px}.bl .snw{display:none}.row.as{gap:8px}.row.as>b{flex:0 1 21%}.chips .pt{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px;box-shadow:0 0 0 1px #fff8}.chips input[type=color]{width:42px;height:38px;padding:2px;border:1px solid var(--l);border-radius:12px;background:none;cursor:pointer}
 .sym.k{width:34px;height:34px;margin:0 10px 0 0;border-radius:10px}.pair{gap:8px}.pair .in{height:42px;min-width:0}
 input[type=time]{color-scheme:inherit}.in[type=time]{max-width:130px}
 `;
@@ -5540,7 +5570,8 @@ class GlassHomeEditor extends HTMLElement {
   set hass(h) { const first = !this._h; this._h = h; if (first) this._draw(); }
 
   // ---------- Daten
-  _get(p) { return edGet(this._c, p); }
+  // ohne eigene Liste gelten die vier üblichen Tonnen; erst beim Ändern kommen sie in die Konfiguration
+  _get(p) { return edGet(!this._c.energy?.bins?.types && p.startsWith(ED_BINS) ? { energy: { bins: { types: BIN_TYPES } } } : this._c, p); }
   _top() { return this._v.stack.at(-1); }
   _abs(k) { const t = this._top(); return t ? `${t.p}/${k}` : k; }
   _groups() { const t = this._top(); return t ? t.f.i(ent(this._get(t.p)), this._c) : ED_SECTIONS[this._v.tab].g(this._c, this._h); }
@@ -5548,8 +5579,10 @@ class GlassHomeEditor extends HTMLElement {
   _trim() { const s = this._v.stack; while (s.length && this._get(s.at(-1).p) === undefined) s.pop(); Object.assign(this._v, { pick: null, sym: null }); }
   // key: Tippen im selben Feld zählt als ein Schritt
   _change(fn, key) {
-    const next = structuredClone(this._c);
+    const next = structuredClone(this._c), leer = !edGet(next, ED_BINS), bins = next.energy?.bins;
+    if (leer && this._v.tab === 'bins') edSet(next, ED_BINS, structuredClone(BIN_TYPES));
     fn(next);
+    if (leer && JSON.stringify(edGet(next, ED_BINS)) === JSON.stringify(BIN_TYPES)) { delete next.energy.bins.types; if (!bins && !Object.keys(next.energy.bins).length) delete next.energy.bins; if (!this._c.energy && !Object.keys(next.energy).length) delete next.energy; }
     if (JSON.stringify(next) === JSON.stringify(this._c)) return;
     if (!key || this._last !== key) { this._undo.push(this._c); if (this._undo.length > 50) this._undo.shift(); }
     this._last = key || null;
@@ -5587,6 +5620,28 @@ class GlassHomeEditor extends HTMLElement {
   _toggle(k) { const f = this._field(k), on = this._get(this._abs(k)) ?? f.std; this._set(k, !on === f.std ? undefined : !on); }
   _step(k, d) { const f = this._field(k), v = Number(this._get(this._abs(k)) ?? f.std), n = clamp(Math.round((v + Number(d) * f.step) * 100) / 100, f.lo, f.hi); this._set(k, n); }
   _opt(k, i) { const f = this._field(k), v = f.o[i][0]; this._set(k, v); }
+  _multi(k, i) { // alle an = nichts eintragen, alle aus = false
+    const f = this._field(k), v = this._get(this._abs(k)), l = arr(v), id = (x) => x?.option ?? x, an = new Set(v === false ? [] : l.length ? l.map(id) : f.o.map(([x]) => x)), w = f.o[i][0];
+    if (an.has(w)) an.delete(w); else an.add(w);
+    this._set(k, !an.size ? false : an.size === f.o.length && !l.some((x) => typeof x === 'object') ? undefined : f.o.filter(([x]) => an.has(x)).map(([x]) => l.find((y) => id(y) === x) ?? x));
+  }
+  _assign(i, id) {
+    const t = this._titles()[i], b = this._c.energy?.bins, std = binOf(b, t, false)?.id ?? '', z = { ...(b?.assign || {}) };
+    if (id === std) delete z[t]; else z[t] = id;
+    this._set('energy/bins/assign', Object.keys(z).length ? z : undefined);
+  }
+  // Titel der kommenden Termine, einmal je Kalenderauswahl geladen
+  _titles() {
+    const b = this._c.energy?.bins, cals = arr(this._c.calendars).map(ent).filter((k) => this._st(k.entity) && (!b?.calendar || b.calendar === (k.name || this._label(k.entity)))), key = cals.map((k) => k.entity).join();
+    if (this._evK !== key) {
+      this._evK = key; this._ev = null;
+      const von = dayStart(), bis = new Date(+von + 120 * 864e5);
+      Promise.all(cals.map((k) => this._h.callApi('GET', `calendars/${k.entity}?start=${encodeURIComponent(von.toISOString())}&end=${encodeURIComponent(bis.toISOString())}`).catch(() => []))).then((r) => { if (this._evK !== key) return; this._ev = [...new Set(r.flat().map((e) => String(e.summary || '').trim()).filter(Boolean))]; if (this._v.tab === 'bins' && !this._v.stack.length) this._draw(); });
+    }
+    if (!this._ev) return null;
+    const l = [...new Set([...this._ev, ...Object.keys(b?.assign || {})])];
+    return l.sort((x, y) => !binOf(b, x) - !binOf(b, y) || x.localeCompare(y, 'de'));
+  }
   _val(k, v) { this._v.sym = null; this._set(k, v || undefined); }
   _sym(k) { this._v.sym = this._v.sym === k ? null : k; this._draw(); }
   _pairadd(k) { this._change((c) => { const p = this._abs(k); edSet(c, p, { ...(edGet(c, p) || {}), '': '' }); }); this._draw(); const l = this._e.querySelectorAll(`[data-pk="${k}"]`); l[l.length - 1]?.focus(); }
@@ -5617,7 +5672,7 @@ class GlassHomeEditor extends HTMLElement {
     this._draw();
   }
   _pick(k) { Object.assign(this._v, { pick: k, q: '', sym: null }); this._draw(); this._e.querySelector('[data-t=q]')?.focus(); }
-  _add(k) { const f = this._field(k); if (f.add === 'leer') this._new(k, {}); else this._pick(k); }
+  _add(k) { const f = this._field(k); if (f.add === 'leer') this._new(k, f.neu?.() || {}); else this._pick(k); }
   _new(k, o) { this._change((c) => { this._rw(c, k).push(o); }); const i = arr(this._get(this._abs(k))).length - 1; this._open(k, i); this._e.querySelector('[data-t]')?.focus(); }
   _variant(i) { const k = this._v.pick; this._new(k, structuredClone(this._field(k).add[i][1])); }
   _choose(id) {
@@ -5655,6 +5710,7 @@ class GlassHomeEditor extends HTMLElement {
     const h = this._top() && this._e.querySelector('h3'); if (h) h.textContent = this._title(this._get(this._top().p));
   }
   _key(el) { // Zustand in „Eigene Texte“: erst nach dem Verlassen des Feldes, halbe Wörter könnten andere Einträge treffen
+    if (el.type === 'color') { this._draw(); return; }
     const k = el.dataset.pk; if (k === undefined) return;
     this._change((c) => { const p = this._abs(k), l = Object.entries(edGet(c, p)), n = el.value.trim(); if (!l.some(([x], j) => x === n && j !== Number(el.dataset.i))) l[el.dataset.i][0] = n; edSet(c, p, Object.fromEntries(l)); });
     if (this._get(this._abs(k))[el.value.trim()] === undefined) this._draw();
@@ -5690,7 +5746,13 @@ class GlassHomeEditor extends HTMLElement {
   _r_num(f, v) { const n = Number(v ?? f.std), d = f.step % 1 ? 1 : 0; return `<div class="row"><div class="nt"><b>${f.n}</b></div><div class="val"><button class="ib sm" data-a="step|${f.k}|-1" aria-label="Weniger">${ic('minus')}</button><b>${nf(n, n % 1 ? Math.max(1, d) : d)}${f.u}</b><button class="ib sm" data-a="step|${f.k}|1" aria-label="Mehr">${ic('plus')}</button></div></div>`; }
   _r_sw(f, v) { return `<div class="row"><div class="nt"><b>${f.n}</b>${f.sub ? `<span>${f.sub}</span>` : ''}</div>${this._switch(`toggle|${f.k}`, v ?? f.std, f.n)}</div>`; }
   _r_opt(f, v) { return `<div class="row f"><b>${f.n}</b><div class="chips">${f.o.map(([x, n], i) => `<button class="${(v ?? f.std) === x ? 'on' : ''}" data-a="opt|${f.k}|${i}">${esc(n)}</button>`).join('')}</div></div>`; }
-  _r_color(f, v) { return `<div class="row f"><b>${f.n}</b><div class="chips">${(f.hex ? [...new Set([...ED_HEX, ...(v ? [v] : [])])].map((x) => [x, x]) : Object.entries(ED_NAMED)).map(([x, c]) => `<button class="co${x === v ? ' on' : ''}" style="background-color:${esc(c)}" data-a="val|${f.k}|${esc(x)}" aria-label="Farbe ${esc(x)}"></button>`).join('')}</div></div>`; }
+  _r_multi(f, v) { const l = arr(v), an = (x) => v !== false && (!l.length || l.some((y) => (y?.option ?? y) === x)); return `<div class="row f"><b>${f.n}</b><div class="chips">${f.o.map(([x, n], i) => `<button class="${an(x) ? 'on' : ''}" data-a="multi|${f.k}|${i}">${esc(n)}</button>`).join('') || '<span>Der Saugroboter meldet keine Stufen</span>'}</div></div>`; }
+  _r_assign() {
+    const l = this._titles(), b = this._c.energy?.bins, T = binTypes(b);
+    if (!l?.length) return `<div class="row"><div class="nt leer"><span>${l ? 'Keine Termine gefunden. Kalender hinzufügen: Reiter Planer.' : 'Termine laden …'}</span></div></div>`;
+    return l.map((t, i) => { const x = binOf(b, t); return `<div class="row f as"><b>${esc(t)}</b><div class="chips">${[...T, { id: '', name: 'Keine' }].map((y) => `<button class="${(x?.id ?? '') === y.id ? 'on' : ''}" data-a="assign|${i}|${esc(y.id)}">${y.color ? `<i class="pt" style="background:${esc(y.color)}"></i>` : ''}${esc(y.name || 'Ohne Namen')}</button>`).join('')}</div></div>`; }).join('');
+  }
+  _r_color(f, v) { return `<div class="row f"><b>${f.n}</b><div class="chips">${(f.hex ? [...new Set([...(Array.isArray(f.hex) ? f.hex : ED_HEX), ...(v ? [v] : [])])].map((x) => [x, x]) : Object.entries(ED_NAMED)).map(([x, c]) => `<button class="co${x === v ? ' on' : ''}" style="background-color:${esc(c)}" data-a="val|${f.k}|${esc(x)}" aria-label="Farbe ${esc(x)}"></button>`).join('')}${f.hex ? `<input type="color" data-t="f|${f.k}" value="${/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#8b93a3'}" aria-label="Eigene Farbe">` : ''}</div></div>`; }
   _r_icon(f, v) {
     const cur = v || f.std;
     return `<div class="row"><button class="nt" data-a="sym|${f.k}"><b>${f.n}</b></button><button class="sym k" data-a="sym|${f.k}" aria-label="Symbol ändern">${ic(cur)}</button></div>${this._v.sym === f.k ? `<div class="sym2">${ED_ICONS.map((s) => `<button class="${s === cur ? 'on' : ''}" data-a="val|${f.k}|${s}" aria-label="${s}">${ic(s)}</button>`).join('')}</div><label class="row f"><b>Material-Symbol</b><input class="in" data-t="f|${f.k}" value="${esc(String(v || '').includes(':') ? v : '')}" placeholder="mdi:fridge"></label>` : ''}`;
@@ -5711,10 +5773,11 @@ class GlassHomeEditor extends HTMLElement {
   _r_list(f, v) {
     const l = arr(v), sub = (o) => {
       if (f.k === 'rooms') return [arr(o.lights).length ? `${arr(o.lights).length} ${plural(arr(o.lights).length, 'Licht', 'Lichter')}` : '', o.climate ? 'Heizung' : ''].filter(Boolean).join(' · ') || 'Noch leer';
+      if (f.bild) return arr(o.words).join(', ');
       const id = o.entity || o.climate; return id ? (this._st(id) ? (o.name || o.text ? this._label(id) : '') : this._who(id)) : o.time || (o.from ? `${o.from} – ${o.to || ''}` : '');
     }, zeit = (s) => String(s).replace('sunrise', 'Sonnenaufgang').replace('sunset', 'Sonnenuntergang');
     if (f.own && !l.length) return `<div class="row"><div class="nt"><b>Wie unter „Räume“</b><span>Alle Räume mit Thermostat</span></div></div><div class="row"><button class="add" style="padding:0" data-a="own">Eigene Liste anlegen</button></div>`;
-    return `${l.map((x, i) => { const o = ent(x), s = sub(o); return `<div class="row">${o.icon || f.std ? `<span class="sym k">${ic(o.icon || f.std)}</span>` : ''}<button class="nt" data-a="open|${f.k}|${i}"><b>${esc(this._title(o))}</b>${s ? `<span>${esc(zeit(s))}</span>` : ''}</button>${this._arrows(`move|${f.k}`, i, l.length)}<button class="ib sm" data-a="open|${f.k}|${i}" aria-label="Bearbeiten">${ic('right')}</button></div>`; }).join('')}<div class="row"><button class="add" style="padding:0" data-a="add|${f.k}">${ic('plus')}${f.n} hinzufügen</button></div>`;
+    return `${l.map((x, i) => { const o = ent(x), s = sub(o); return `<div class="row">${f.bild ? `<span class="sym k bl">${f.bild(o)}</span>` : o.icon || f.std ? `<span class="sym k">${ic(o.icon || f.std)}</span>` : ''}<button class="nt" data-a="open|${f.k}|${i}"><b>${esc(this._title(o))}</b>${s ? `<span>${esc(zeit(s))}</span>` : ''}</button>${this._arrows(`move|${f.k}`, i, l.length)}<button class="ib sm" data-a="open|${f.k}|${i}" aria-label="Bearbeiten">${ic('right')}</button></div>`; }).join('')}<div class="row"><button class="add" style="padding:0" data-a="add|${f.k}">${ic('plus')}${f.n} hinzufügen</button></div>`;
   }
   _picker() {
     const f = this._field(this._v.pick), such = !Array.isArray(f.add);

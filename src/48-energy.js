@@ -441,14 +441,6 @@ function xmRow(c) {
 const xmSet = (c, p) => { c.setSetting('energy', { ...c.cfg.energy, xmas: { ...c.cfg.energy.xmas, ...p } }); c.update(true); };
 ACTIONS.enxmas = (c) => xmSet(c, { on: !xmCfg(c).on });
 ACTIONS.enxdat = (c, a) => { const [k, n] = enCut(a), d = xmDatum(xmCfg(c)[k]); d.setDate(d.getDate() + Number(n)); xmSet(c, { [k]: String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }); };
-// Mülltonnen: Schalter und Vorlauf in Tagen
-function binRow(c) {
-  const x = binCfg(c), b = (d, t) => `<button class="rb" data-act="enbind:${d}">${t}</button>`;
-  return `<div class="ar"><div class="ni greenb">${ic('trash')}</div><div class="nt"><b>Mülltonnen am Haus</b></div>${x.on ? `<div class="stp enp">${b(-1, '−1')}<div class="set">${x.days} ${x.days === 1 ? 'Tag' : 'Tage'}</div>${b(1, '+1')}</div>` : ''}<div class="sw${x.on ? ' on' : ''}" data-act="enbins"></div></div>`;
-}
-const binSet = (c, p) => { c.setSetting('energy', { ...c.cfg.energy, bins: { ...c.cfg.energy.bins, ...p } }); c.update(true); };
-ACTIONS.enbins = (c) => binSet(c, { on: !binCfg(c).on });
-ACTIONS.enbind = (c, d) => binSet(c, { days: clamp(binCfg(c).days + Number(d), 0, 14) });
 function enSettings(c) {
   if (!c.cfg.pages.some((p) => p.id === 'energy')) return '';
   const dev = c.cfg.energy.group === 'devices';
@@ -463,7 +455,6 @@ function enSettings(c) {
     <div class="ar"><div class="ni blue">${ic('cloud')}</div><div class="nt"><b>Himmel und Wetter bewegt</b></div><div class="sw${c.cfg.energy.motion === false ? '' : ' on'}" data-act="enmotion"></div></div>
     <div class="ar"><div class="ni greenb">${ic('sparkles')}</div><div class="nt"><b>Landschaft folgt der Jahreszeit</b></div><div class="sw${c.cfg.energy.season === false ? '' : ' on'}" data-act="enseason"></div></div>
     ${xmRow(c)}
-    ${binRow(c)}
     <div class="cap sub enpr">Haus aufteilen nach<div class="seg"><div class="si" style="left:${dev ? '50%' : '4px'};width:calc(50% - 4px)"></div>
       <button data-act="engroup:rooms">Räume</button><button data-act="engroup:devices">Geräte</button></div></div>
     <div class="cap sub enpr">Preise<div class="seg"><div class="si" style="left:${c.cfg.energy.per === 'minute' ? '4px' : '50%'};width:calc(50% - 4px)"></div>

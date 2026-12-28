@@ -213,7 +213,7 @@ class GlassHomeCard extends HTMLElement {
     const s = this._settings(), b = this._base;
     this.cfg.idle_home = s.idle_home ?? b.idle_home;
     const t = { ...b.theme };
-    for (const k of ['mode', 'light_from', 'light_until', 'toggle']) if (s[k] !== undefined) t[k] = s[k];
+    for (const k of THEME_KEYS) if (s[k] !== undefined) { if (s[k] === null) delete t[k]; else t[k] = s[k]; }
     this.cfg.theme = t;
     this.cfg.energy = s.energy ?? b.energy;
     this.cfg.nav = s.nav ?? b.nav;
@@ -231,17 +231,23 @@ class GlassHomeCard extends HTMLElement {
     for (const k of ED_KEYS) { const v = k in s ? s[k] : this._base[k]; if (v !== undefined && v !== null) o[k] = v; }
     // Springen, Dauer und Lichter des Groupalarms haben eigene Schalter
     if (o.groupalarm) { const { jump, show_minutes, light, ...rest } = o.groupalarm; o.groupalarm = rest; }
+    const t = {};
+    for (const k of ED_THEME) if (this.cfg.theme?.[k] !== undefined) t[k] = this.cfg.theme[k];
+    if (Object.keys(t).length) o.theme = t;
     return edNorm(o);
   }
   // Änderungen aus dem Editor übernehmen und Abos und Zwischenspeicher erneuern, die daran hängen
   edited(n) {
     const o = this.editable(), ks = ED_KEYS.filter((k) => JSON.stringify(n[k]) !== JSON.stringify(o[k]));
     for (const k of ks) this.setSetting(k, n[k] ?? null);
+    const th = ED_THEME.filter((k) => JSON.stringify(n.theme?.[k]) !== JSON.stringify(o.theme?.[k]));
+    for (const k of th) this.setSetting(k, n.theme?.[k] ?? null);
+    if (th.length) this._lux = null;
     const off = (k) => { this[k]?.then((u) => u && u()).catch(() => {}); this[k] = null; };
     if (ks.includes('weather')) { off('_fcSub'); delete this.data.forecast; }
     if (ks.includes('planer')) { off('_todoSub'); this._todoFail = false; delete this.data.todo; }
     for (const k of Object.keys(this.data)) if (/^(hist|histc|events|tonnen|coverlog|todo:.*)$/.test(k)) delete this.data[k];
-    if (ks.includes('ambient')) this._applyTheme();
+    if (ks.includes('ambient') || th.length) this._applyTheme();
     if (ks.includes('demo')) this._demo = {};
   }
   setSetting(key, value) {
@@ -264,8 +270,8 @@ class GlassHomeCard extends HTMLElement {
       for (const card of cards) {
         if (s.idle_home !== undefined) card.idle_home = s.idle_home;
         const t = { ...(card.theme || {}) };
-        for (const k of ['mode', 'light_from', 'light_until', 'toggle']) if (s[k] !== undefined) t[k] = s[k];
-        if (Object.keys(t).length) card.theme = t;
+        for (const k of THEME_KEYS) if (s[k] !== undefined) { if (s[k] === null) delete t[k]; else t[k] = s[k]; }
+        if (Object.keys(t).length) card.theme = t; else delete card.theme;
         if (s.energy !== undefined) card.energy = s.energy;
         if (s.nav !== undefined) card.nav = s.nav;
         for (const k of ED_KEYS) if (k in s) {
@@ -281,7 +287,7 @@ class GlassHomeCard extends HTMLElement {
       await this._hass.callWS({ type: 'lovelace/config/save', url_path, config: conf });
       // gespeichert: was sich inzwischen nicht wieder geändert hat, steht jetzt in der Konfiguration
       const cur = this._settings();
-      for (const k of Object.keys(s)) if (cur[k] === s[k]) { delete cur[k]; if (k === 'idle_home' || k === 'energy' || k === 'nav' || ED_KEYS.includes(k) || k.startsWith('alarm_')) this._base[k] = s[k]; else this._base.theme = { ...this._base.theme, [k]: s[k] }; }
+      for (const k of Object.keys(s)) if (cur[k] === s[k]) { delete cur[k]; if (k === 'idle_home' || k === 'energy' || k === 'nav' || ED_KEYS.includes(k) || k.startsWith('alarm_')) this._base[k] = s[k]; else { this._base.theme = { ...this._base.theme, [k]: s[k] }; if (s[k] === null) delete this._base.theme[k]; } }
     } catch (e) {
       console.warn('[glass-home] speichern', e);
       this._st = {}; // zurück auf den gemeinsamen Stand

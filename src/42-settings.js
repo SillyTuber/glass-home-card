@@ -2,6 +2,8 @@
 // Die Werte werden in die Dashboard-Konfiguration in Home Assistant geschrieben und gelten damit auf allen Geräten.
 const IDLE_STEPS = [0, 1, 2, 3, 5, 10, 15, 30, 60];
 const SETTING_KEYS = ['idle_home', 'mode', 'light_from', 'light_until', 'toggle', 'alarm_jump', 'alarm_show', 'alarm_light', 'energy', 'nav'];
+const THEME_KEYS = ['mode', 'light_from', 'light_until', 'toggle', 'sensor', 'dark_below', 'light_above', 'background', 'background_dark'];
+const ED_THEME = THEME_KEYS.slice(4); // pflegt der Editor, die ersten vier haben eigene Schalter
 const LIGHT_STEPS = [10, 15, 20, 30, 45, 60, 90, 120, 180, 300, 0]; // 0 = bleibt an
 
 PAGES.settings = {
@@ -80,7 +82,7 @@ let edKeep = null; // { j: Stand, undo, v: Ansicht, t: letzte Änderung, in: let
 // Die Energie-Seite heißt hier „Startseite“, solange sie es ist
 function setTabs(c) {
   const e = c.editable(), has = (id) => c.cfg.pages.some((p) => p.id === id), en = has('energy') ? [['energy', c._homeId() === 'energy' ? 'Startseite' : 'Energie']] : [];
-  return [['general', 'Allgemein'], ...en, ...(has('home') ? [['home', 'Übersicht']] : []), ...['rooms', 'climate', 'covers', 'cameras', 'vacuum', 'planer', 'other'].filter((k) => pageShown(e, k)).map((k) => [k, ED_SECTIONS[k].n]), ...(c.cfg.groupalarm && pageShown(e, 'groupalarm') ? [['groupalarm', 'Groupalarm']] : [])];
+  return [['general', 'Allgemein'], ...en, ...(has('energy') ? [['bins', ED_SECTIONS.bins.n]] : []), ...(has('home') ? [['home', 'Übersicht']] : []), ...['rooms', 'climate', 'covers', 'cameras', 'vacuum', 'planer', 'other'].filter((k) => pageShown(e, k)).map((k) => [k, ED_SECTIONS[k].n]), ...(c.cfg.groupalarm && pageShown(e, 'groupalarm') ? [['groupalarm', 'Groupalarm']] : [])];
 }
 ACTIONS.settab = (c, t) => { c.ui.setTab = t; c.update(true); c._main.scrollTop = 0; };
 
