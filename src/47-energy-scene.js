@@ -114,11 +114,11 @@ function drawFront(g, e, dt, ts, sc) {
   if (flash > 0) { g.globalAlpha = flash * 0.3; g.fillStyle = '#dfe9ff'; g.fillRect(-V.x, -V.y, V.w, V.h); }
   g.globalAlpha = 1;
 }
-// ---------- Leitungen: Tempo und Dicke stehen im echten Verhältnis zueinander, der größte Wert gibt den Takt vor.
-// Gas zählt in Watt (rund 10 kWh je m³). Wasser hat keine Leistung: 12 l/min sind volles Tempo.
+// ---------- Leitungen: Tempo und Dicke der Stromleitungen stehen im echten Verhältnis zueinander, der größte Wert gibt den Takt vor.
+// Gas und Wasser haben einen eigenen Maßstab, sonst bremst die Heizung den Strom aus: 3 m³/h und 12 l/min sind volles Tempo.
 let bezug = 3000; // unter 3 kW wird nicht weiter hochgerechnet, sonst rasen nachts ein paar Watt
-const gasW = (m) => (m.ga || 0) * 10000, wasserW = (m) => ((m.wa || 0) / 12) * bezug;
-const massstab = (m) => { bezug = Math.max(3000, ...[m.grid, m.s, m.batt, m.car, m.car2, gasW(m)].map((v) => Math.abs(v || 0))); };
+const gasW = (m) => ((m.ga || 0) / 3) * bezug, wasserW = (m) => ((m.wa || 0) / 12) * bezug;
+const massstab = (m) => { bezug = Math.max(3000, ...[m.grid, m.s, m.batt, m.car, m.car2].map((v) => Math.abs(v || 0))); };
 function pipe(d, color, w, max = 9) {
   const a = Math.abs(w || 0);
   if (a < 1) return `<path class="pt" d="${d}"/>`;

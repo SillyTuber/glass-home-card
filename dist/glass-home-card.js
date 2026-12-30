@@ -1,7 +1,7 @@
-/* Glass Home build:63efa331a7 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
+/* Glass Home build:24caee1cc5 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
 (() => {
 'use strict';
-const BUILD = '63efa331a7';
+const BUILD = '24caee1cc5';
 /*
  * Glass Home – Tablet-Dashboard für Home Assistant
  * Eine einzelne Karte (custom:glass-home-card) mit sieben Seiten im Glas-Look.
@@ -4529,11 +4529,11 @@ function drawFront(g, e, dt, ts, sc) {
   if (flash > 0) { g.globalAlpha = flash * 0.3; g.fillStyle = '#dfe9ff'; g.fillRect(-V.x, -V.y, V.w, V.h); }
   g.globalAlpha = 1;
 }
-// ---------- Leitungen: Tempo und Dicke stehen im echten Verhältnis zueinander, der größte Wert gibt den Takt vor.
-// Gas zählt in Watt (rund 10 kWh je m³). Wasser hat keine Leistung: 12 l/min sind volles Tempo.
+// ---------- Leitungen: Tempo und Dicke der Stromleitungen stehen im echten Verhältnis zueinander, der größte Wert gibt den Takt vor.
+// Gas und Wasser haben einen eigenen Maßstab, sonst bremst die Heizung den Strom aus: 3 m³/h und 12 l/min sind volles Tempo.
 let bezug = 3000; // unter 3 kW wird nicht weiter hochgerechnet, sonst rasen nachts ein paar Watt
-const gasW = (m) => (m.ga || 0) * 10000, wasserW = (m) => ((m.wa || 0) / 12) * bezug;
-const massstab = (m) => { bezug = Math.max(3000, ...[m.grid, m.s, m.batt, m.car, m.car2, gasW(m)].map((v) => Math.abs(v || 0))); };
+const gasW = (m) => ((m.ga || 0) / 3) * bezug, wasserW = (m) => ((m.wa || 0) / 12) * bezug;
+const massstab = (m) => { bezug = Math.max(3000, ...[m.grid, m.s, m.batt, m.car, m.car2].map((v) => Math.abs(v || 0))); };
 function pipe(d, color, w, max = 9) {
   const a = Math.abs(w || 0);
   if (a < 1) return `<path class="pt" d="${d}"/>`;
@@ -5068,6 +5068,7 @@ const EN_SLOTS = {
 };
 const SLOT_OF = { device: 'home', heat: 'home', car: 'car', car2: 'car2', solar: 'solar', battery: 'battery', grid: 'grid' };
 const EN_UNITS = { power: /^[mkM]?W$/, energy: /^[kM]?Wh$/, soc: /^%$/, range: /^(km|mi)$/, volume: /^(m³|L|ft³|CCF|gal)$/i, flow: /^(m³|L|mL|gal|ft³)\/(h|min|s)$/i };
+const EN_GAS_MAX = 20; // m³/h, mehr schafft kein Hausanschluss
 const EN_FLOW = { 'l/min': 1, 'l/h': 1 / 60, 'l/s': 60, 'ml/s': 0.06, 'm³/h': 1000 / 60, 'm³/min': 1000, 'm³/s': 6e4, 'gal/min': 3.785, 'ft³/min': 28.32 }; // → l/min
 
 const enSlot = (c, k) => c.cfg.energy.slots?.[k] || {};
@@ -5113,7 +5114,8 @@ function enLive(c) {
   };
   m.wa = m.has.water ? flow('water') : null;
   const g = m.has.gas ? flow('gas') : null;
-  m.ga = g === null ? null : (g * 60) / 1000;
+  // springt der Zählerstand (neu eingestellt), meldet der Sensor kurz Tausende m³/h: nicht anzeigen
+  m.ga = g === null || (g * 60) / 1000 > EN_GAS_MAX ? null : (g * 60) / 1000;
   // wer versorgt wen: erst Solar, dann Speicher, dann Netz
   const need = { home: m.h, car: Math.max(0, m.car) + Math.max(0, m.car2), battery: m.ch, grid: m.exp }, have = { solar: S, battery: m.dis, grid: m.imp };
   m.f = {};
@@ -5140,7 +5142,7 @@ async function enStat(c, start, period) {
     // Meldet ein Lesekopf nach dem Neustart kurz 0, verbucht Home Assistant danach den ganzen Zählerstand: max = mehr geht je Stunde nicht
     const chg = (id, max) => { const p = id && v[id]; return !p || !isNum(p.change) || (p.change > max * H && p.change > p.state * 0.9) ? null : Math.max(0, p.change); };
     const pow = (k) => L[k].reduce((s, d) => { const w = (mean(d.entity) || 0) * (d.invert ? -1 : 1); return s + (d.dir === 'in' ? Math.abs(w) : d.dir === 'out' ? -Math.abs(w) : w); }, 0);
-    const kwh = (k, f, w) => { const p = (Math.max(0, w) * H) / 1000; return sl(k)[f] ? chg(sl(k)[f], 45) ?? (v[sl(k)[f]] ? p : 0) : p; }, vol = (k) => (sl(k).energy ? chg(sl(k).energy, 20) ?? 0 : (mean(sl(k).flow) || 0) * H);
+    const kwh = (k, f, w) => { const p = (Math.max(0, w) * H) / 1000; return sl(k)[f] ? chg(sl(k)[f], 45) ?? (v[sl(k)[f]] ? p : 0) : p; }, vol = (k) => { if (sl(k).energy) return chg(sl(k).energy, 20) ?? 0; const f = mean(sl(k).flow) || 0; return k === 'gas' && f > EN_GAS_MAX ? 0 : f * H; };
     const G = pow('grid'), B = pow('battery');
     const o = { t, solar: kwh('solar', 'energy', pow('solar')), dis: kwh('battery', 'energy', B), ch: kwh('battery', 'energy_out', -B), car: kwh('car', 'energy', pow('car')), car2: kwh('car2', 'energy', pow('car2')), water: vol('water'), gas: vol('gas') };
     const cars = o.car + o.car2;
@@ -5242,7 +5244,7 @@ function enCircles(c, m) {
   if (H.water) s += pipe('M838 522V488', EN_COL.water, EnScene.wasserW(m));
   const pct = (v) => (v === null || v === undefined ? '' : `${nf(v, 0)} %`);
   let h = `<svg class="ekp" viewBox="0 0 1280 720"><g transform="translate(${dx} 0)">${s}</g></svg>`;
-  if (H.gas) h += node('gas', 838, 160, 58, (m.ga || 0) / 2) + cost('gas', 906, 138);
+  if (H.gas) h += node('gas', 838, 160, 58, (m.ga || 0) / 3) + cost('gas', 906, 138);
   if (H.water) h += node('water', 838, 578, 56, (m.wa || 0) / 12) + cost('water', 904, 556);
   if (H.solar) h += node('solar', 514, 182, 76, m.s / 8000);
   h += node('grid', 178, 368, 76, Math.abs(m.grid) / 5000, G.on ? G.mo : '');
