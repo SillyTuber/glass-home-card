@@ -176,6 +176,18 @@ energy:
     - { entity: sensor.steckdose_leistung, hide: true }
 ```
 
+Netz, je nachdem was der Zähler liefert (gilt für jeden Lesekopf, z. B. bitShake/Tasmota, Shelly, ESPHome):
+
+| Der Zähler liefert | Zuordnen |
+| --- | --- |
+| eine Leistung, bei Einspeisung negativ | „Leistung jetzt“, Richtung „+ Bezug / − Einspeisung“ |
+| dasselbe mit umgekehrtem Vorzeichen | zusätzlich „Umdrehen“ |
+| zwei Leistungen, je Richtung eine | beide bei „Leistung jetzt“, einmal „Nur Bezug“, einmal „Nur Einspeisung“ |
+| fortlaufende Zählerstände (1.8.0 und 2.8.0) | „Zähler Bezug“ und „Zähler Einspeisung“ |
+
+Tageswerte muss der Zähler nicht liefern, sie werden aus den Zählerständen berechnet. Meldet ein Lesekopf nach einem Neustart
+kurz 0, wird der Sprung zurück auf den vollen Zählerstand nicht als Verbrauch gezählt.
+
 ## Klima
 
 ```yaml

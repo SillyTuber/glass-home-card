@@ -1,7 +1,7 @@
-/* Glass Home build:31a748f1f9 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
+/* Glass Home build:63efa331a7 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
 (() => {
 'use strict';
-const BUILD = '31a748f1f9';
+const BUILD = '63efa331a7';
 /*
  * Glass Home – Tablet-Dashboard für Home Assistant
  * Eine einzelne Karte (custom:glass-home-card) mit sieben Seiten im Glas-Look.
@@ -948,7 +948,7 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .enfr,.enpk>div{display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 16px;border-radius:18px;background:rgba(255,255,255,.09);flex:none}
 .enfr .chev,.enq .chev{font-size:17px;opacity:.7}
 .enfr strong,.enpk strong{font-size:17px;font-weight:500}.enfr.leer .nt span{opacity:.65}
-.enfr.nam{margin-bottom:8px}.enfr .tin{flex:0 0 300px}.enfr .enx{padding:0;justify-content:flex-end}.enfr .stp .set{min-width:74px;font-size:17px}
+.enfr.nam{margin-bottom:8px}.enfr .tin{flex:0 0 300px}.enfr .enx{padding:0;justify-content:flex-end}.enfr.ri{flex-direction:column;align-items:stretch;gap:9px;padding:12px 16px}.enfr.ri .nt{flex:none}.enfr.ri .enx{justify-content:flex-start}.enfr .stp .set{min-width:74px;font-size:17px}
 .enpop input.tin{user-select:text;-webkit-user-select:text}.enpk+.tin,.sheet>.tin{flex:none}
 .enpk i{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.4);display:grid;place-items:center;flex:none}.enpk .on i{background:#fff;border-color:#fff;color:#1c2a4d}.enpk i .ic{font-size:16px;stroke-width:2.6}
 .enpk .on{background:rgba(255,255,255,.18)}
@@ -5131,19 +5131,21 @@ async function enStat(c, start, period) {
   for (const k in EN_SLOTS) for (const f of ['energy', 'energy_out', 'flow']) if (sl(k)[f]) ids.add(sl(k)[f]);
   if (period === '5minute') for (const k of ['battery', 'car', 'car2']) { const id = enSocId(c, k, L[k]); if (id) ids.add(id); }
   if (!ids.size) return [];
-  const r = await c._hass.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), statistic_ids: [...ids], period, types: ['mean', 'change'], units: { power: 'W', energy: 'kWh', volume: 'm³', volume_flow_rate: 'm³/h' } });
+  const r = await c._hass.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), statistic_ids: [...ids], period, types: ['mean', 'change', 'state'], units: { power: 'W', energy: 'kWh', volume: 'm³', volume_flow_rate: 'm³/h' } });
   const H = { '5minute': 1 / 12, hour: 1, day: 24 }[period], rows = new Map();
   for (const id in r) for (const p of r[id]) { const t = typeof p.start === 'number' ? p.start : Date.parse(p.start); if (!rows.has(t)) rows.set(t, {}); rows.get(t)[id] = p; }
   const out = [];
   for (const [t, v] of [...rows].sort((a, b) => a[0] - b[0])) {
-    const mean = (id) => v[id]?.mean ?? null, chg = (id) => (id && isNum(v[id]?.change) ? Math.max(0, v[id].change) : null);
+    const mean = (id) => v[id]?.mean ?? null;
+    // Meldet ein Lesekopf nach dem Neustart kurz 0, verbucht Home Assistant danach den ganzen Zählerstand: max = mehr geht je Stunde nicht
+    const chg = (id, max) => { const p = id && v[id]; return !p || !isNum(p.change) || (p.change > max * H && p.change > p.state * 0.9) ? null : Math.max(0, p.change); };
     const pow = (k) => L[k].reduce((s, d) => { const w = (mean(d.entity) || 0) * (d.invert ? -1 : 1); return s + (d.dir === 'in' ? Math.abs(w) : d.dir === 'out' ? -Math.abs(w) : w); }, 0);
-    const kwh = (k, f, w) => (sl(k)[f] ? chg(sl(k)[f]) ?? 0 : (Math.max(0, w) * H) / 1000), vol = (k) => (sl(k).energy ? chg(sl(k).energy) ?? 0 : (mean(sl(k).flow) || 0) * H);
+    const kwh = (k, f, w) => { const p = (Math.max(0, w) * H) / 1000; return sl(k)[f] ? chg(sl(k)[f], 45) ?? (v[sl(k)[f]] ? p : 0) : p; }, vol = (k) => (sl(k).energy ? chg(sl(k).energy, 20) ?? 0 : (mean(sl(k).flow) || 0) * H);
     const G = pow('grid'), B = pow('battery');
     const o = { t, solar: kwh('solar', 'energy', pow('solar')), dis: kwh('battery', 'energy', B), ch: kwh('battery', 'energy_out', -B), car: kwh('car', 'energy', pow('car')), car2: kwh('car2', 'energy', pow('car2')), water: vol('water'), gas: vol('gas') };
     const cars = o.car + o.car2;
     if (need) { o.imp = kwh('grid', 'energy', G); o.exp = kwh('grid', 'energy_out', -G); }
-    o.home = sl('home').energy ? chg(sl('home').energy) ?? 0 : need ? Math.max(0, o.solar + o.imp - o.exp + o.dis - o.ch - cars) : Math.max(0, pow('home') * H / 1000);
+    o.home = sl('home').energy ? chg(sl('home').energy, 45) ?? 0 : need ? Math.max(0, o.solar + o.imp - o.exp + o.dis - o.ch - cars) : Math.max(0, pow('home') * H / 1000);
     if (!need) { o.imp = Math.max(0, o.home + cars + o.ch - o.solar - o.dis); o.exp = 0; }
     // wie viel davon aus dem Netz kam und Geld kostet
     const q = Math.min(1, o.imp / Math.max(1e-9, o.home + cars));
@@ -5392,15 +5394,15 @@ function enCfgSheet(c) {
   }
   const auto = !sl.soc && S.fields.some(([f]) => f === 'soc') ? enSocId(c, k, dev.filter((d) => d.role === k && !d.hide)) : null;
   const rows = S.fields.map(([f, name]) => { const l = enHasField(c, k, f, dev), t = l.length > 2 ? `${l.length} Sensoren` : l.map((x) => enLabel(c, x)).join(', ') || (f === 'soc' && auto ? enLabel(c, auto) : ''); return `<div class="enfr${t ? '' : ' leer'}" data-act="enfield:${f}"><div class="nt"><b>${name}</b><span>${esc(t || 'Nicht zugeordnet')}</span></div>${l.length === 1 ? `<strong>${enNow(c, l[0])}</strong>` : ''}${ic('right', 'chev')}</div>`; }).join('');
-  const two = k === 'grid' || k === 'battery' ? dev.filter((d) => d.role === k && !d.hide).map((d) => `<div class="enfr"><div class="nt"><b>${esc(d.name)}</b><span>Richtung</span></div>${enDirs(d)}</div>`).join('') : '';
+  const two = k === 'grid' || k === 'battery' ? dev.filter((d) => d.role === k && !d.hide).map((d) => `<div class="enfr ri"><div class="nt"><b>Richtung</b><span>${esc(d.name)}</span></div>${enDirs(d)}</div>`).join('') : '';
   const cap = S.cap ? `<div class="enfr"><div class="nt"><b>${k === 'battery' ? 'Speichergröße' : 'Akkugröße'}</b><span>für Uhrzeit und Restmenge</span></div><div class="stp enp">${[-10, -1].map((d) => `<button class="rb" data-act="encap:${d}">−${-d}</button>`).join('')}<div class="set">${Number(sl.cap) ? `${nf(sl.cap, 0)} kWh` : 'Aus'}</div>${[1, 10].map((d) => `<button class="rb" data-act="encap:${d}">+${d}</button>`).join('')}</div></div>` : '';
   return enWrap(c, `${head(0, enName(c, k, true), k === 'grid' ? 'Entitäten' : 'Name und Entitäten')}
     ${k === 'grid' ? '' : `<div class="enfr nam"><div class="nt"><b>Name in der Übersicht</b></div><input class="tin enin n-${k}" data-js data-chg="enname" maxlength="16" placeholder="${esc(EN_SLOTS[k].name)}" value="${esc(sl.name || '')}"></div>`}
     <div class="enfs scroll">${rows}${two}${cap}</div>`, S.color);
 }
 const enDirs = (d) => {
-  const chip = (on, act, text) => `<button class="enc${on ? ' on' : ''}" data-act="${act}">${text}</button>`, [i, o] = d.role === 'grid' ? ['Nur Bezug', 'Nur Einspeisung'] : ['Nur Entladen', 'Nur Laden'];
-  return `<div class="enx">${chip(!d.dir, `endir::${d.entity}`, 'Beide')}${chip(d.dir === 'in', `endir:in:${d.entity}`, i)}${chip(d.dir === 'out', `endir:out:${d.entity}`, o)}${d.dir ? '' : chip(d.invert, `eninv:${d.entity}`, 'Umdrehen')}</div>`;
+  const chip = (on, act, text) => `<button class="enc${on ? ' on' : ''}" data-act="${act}">${text}</button>`, [i, o] = d.role === 'grid' ? ['Nur Bezug', 'Nur Einspeisung'] : ['Nur Entladen', 'Nur Laden'], [p, m] = d.role === 'grid' ? ['Bezug', 'Einspeisung'] : ['Entladen', 'Laden'];
+  return `<div class="enx">${chip(!d.dir, `endir::${d.entity}`, `+ ${d.invert ? m : p} / − ${d.invert ? p : m}`)}${chip(d.dir === 'in', `endir:in:${d.entity}`, i)}${chip(d.dir === 'out', `endir:out:${d.entity}`, o)}${d.dir ? '' : chip(d.invert, `eninv:${d.entity}`, 'Umdrehen')}</div>`;
 };
 function enSlotSet(c, k, patch) {
   const e = c.cfg.energy, next = { ...enSlot(c, k), ...patch }, slots = { ...e.slots };

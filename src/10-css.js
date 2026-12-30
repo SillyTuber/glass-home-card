@@ -834,7 +834,7 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .enfr,.enpk>div{display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 16px;border-radius:18px;background:rgba(255,255,255,.09);flex:none}
 .enfr .chev,.enq .chev{font-size:17px;opacity:.7}
 .enfr strong,.enpk strong{font-size:17px;font-weight:500}.enfr.leer .nt span{opacity:.65}
-.enfr.nam{margin-bottom:8px}.enfr .tin{flex:0 0 300px}.enfr .enx{padding:0;justify-content:flex-end}.enfr .stp .set{min-width:74px;font-size:17px}
+.enfr.nam{margin-bottom:8px}.enfr .tin{flex:0 0 300px}.enfr .enx{padding:0;justify-content:flex-end}.enfr.ri{flex-direction:column;align-items:stretch;gap:9px;padding:12px 16px}.enfr.ri .nt{flex:none}.enfr.ri .enx{justify-content:flex-start}.enfr .stp .set{min-width:74px;font-size:17px}
 .enpop input.tin{user-select:text;-webkit-user-select:text}.enpk+.tin,.sheet>.tin{flex:none}
 .enpk i{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.4);display:grid;place-items:center;flex:none}.enpk .on i{background:#fff;border-color:#fff;color:#1c2a4d}.enpk i .ic{font-size:16px;stroke-width:2.6}
 .enpk .on{background:rgba(255,255,255,.18)}
