@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------- Energie: Mülltonnen neben dem Haus
-// energy.bins: { on, days, blink, blink_hour, calendar, types: [{ id, name, color, shape, words }], assign: { Termin: id } }. Termine kommen aus den Kalendern der Karte.
+// energy.bins: { on, days, blink, blink_hour, blink_off, blink_off_hour, calendar, types: [{ id, name, color, shape, words }], assign: { Termin: id } }. Termine kommen aus den Kalendern der Karte.
 // Ab `days` Tage vorher leuchtet die Tonne in ihrer Farbe und wird sanft größer und kleiner, am Abholtag (oder `blink` Tage vorher, ab `blink_hour` Uhr) blinkt sie, die übrigen stehen durchscheinend daneben. Antippen zeigt die Termine.
-const BIN_STD = { on: true, days: 3, blink: 0, blink_hour: 0 }; // blink: -1 = nie
+// Mit `blink_off` ist am Abholtag ab `blink_off_hour` Uhr Schluss: die Tonne gilt als geleert und steht bis zum nächsten Termin wieder blass da.
+const BIN_STD = { on: true, days: 3, blink: 0, blink_hour: 0, blink_off: false, blink_off_hour: 10 }; // blink: -1 = nie
 const BIN_TYPES = [
   { id: 'bio', name: 'Bio', color: '#8a5a36', shape: 'tonne', words: ['bio'] },
   { id: 'rest', name: 'Restmüll', color: '#3a404c', shape: 'tonne', words: ['rest'] },
@@ -58,14 +59,17 @@ const stueck = (t, i, x, y, s, an, heute) => `<g${heute ? ' class="bnh"' : ''} t
 
 const defs = (l) => `<defs>${l.map((x, i) => { const { s } = farben(x); return `<radialGradient id="bn-${i}"><stop offset="0" stop-color="${s}" stop-opacity=".85"/><stop offset=".45" stop-color="${s}" stop-opacity=".38"/><stop offset="1" stop-color="${s}" stop-opacity="0"/></radialGradient>`; }).join('')}</defs>`;
 const blinkt = (cfg, d) => { const n = Number(cfg.blink), t = new Date(d); if (n < 0) return false; t.setDate(t.getDate() - n); t.setHours(Number(cfg.blink_hour) || 0); return Date.now() >= +t; };
-const nah = (cfg, d) => dayDiff(d) <= cfg.days || blinkt(cfg, d);
+const geleert = (cfg, d) => { if (!cfg.blink_off) return false; const t = new Date(d); t.setHours(Number(cfg.blink_off_hour) || 0); return Date.now() >= +t; };
+const nah = (cfg, d) => !geleert(cfg, d) && (dayDiff(d) <= cfg.days || blinkt(cfg, d));
+// der Termin, auf den die Tonne gerade wartet
+const dran = (cfg, l) => l?.find((d) => !geleert(cfg, d));
 const daVon = (o) => Object.keys(o).map(Number);
 // g Bodenhöhe, technik: Solar oder Speicher vorhanden
 function bauen(c, g, technik) {
   const cfg = binCfg(c); if (!cfg.on) return '';
   const o = termine(c, cfg), da = daVon(o); if (!da.length) return ''; // kein Abfallkalender
-  const l = binTypes(cfg), P = platz(technik, l.length), an = (a) => !!o[a] && nah(cfg, o[a][0]);
-  const teil = (v) => l.map((x, a) => a).filter((a) => an(a) === v).map((a) => stueck(l[a], a, P.x + a * P.dx, g, P.s, v, v && blinkt(cfg, o[a][0]))).join('');
+  const l = binTypes(cfg), P = platz(technik, l.length), an = (a) => { const d = dran(cfg, o[a]); return !!d && nah(cfg, d); };
+  const teil = (v) => l.map((x, a) => a).filter((a) => an(a) === v).map((a) => stueck(l[a], a, P.x + a * P.dx, g, P.s, v, v && blinkt(cfg, dran(cfg, o[a])))).join('');
   return defs(l) + teil(false) + teil(true);
 }
 // Antippfläche über der ganzen Reihe: [links, oben, breit, hoch]

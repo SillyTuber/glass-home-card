@@ -1,7 +1,7 @@
-/* Glass Home build:24caee1cc5 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
+/* Glass Home build:f7245f2262 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
 (() => {
 'use strict';
-const BUILD = '24caee1cc5';
+const BUILD = 'f7245f2262';
 /*
  * Glass Home – Tablet-Dashboard für Home Assistant
  * Eine einzelne Karte (custom:glass-home-card) mit sieben Seiten im Glas-Look.
@@ -4752,9 +4752,10 @@ return {
 })();
 
 // ---------------------------------------------------------------- Energie: Mülltonnen neben dem Haus
-// energy.bins: { on, days, blink, blink_hour, calendar, types: [{ id, name, color, shape, words }], assign: { Termin: id } }. Termine kommen aus den Kalendern der Karte.
+// energy.bins: { on, days, blink, blink_hour, blink_off, blink_off_hour, calendar, types: [{ id, name, color, shape, words }], assign: { Termin: id } }. Termine kommen aus den Kalendern der Karte.
 // Ab `days` Tage vorher leuchtet die Tonne in ihrer Farbe und wird sanft größer und kleiner, am Abholtag (oder `blink` Tage vorher, ab `blink_hour` Uhr) blinkt sie, die übrigen stehen durchscheinend daneben. Antippen zeigt die Termine.
-const BIN_STD = { on: true, days: 3, blink: 0, blink_hour: 0 }; // blink: -1 = nie
+// Mit `blink_off` ist am Abholtag ab `blink_off_hour` Uhr Schluss: die Tonne gilt als geleert und steht bis zum nächsten Termin wieder blass da.
+const BIN_STD = { on: true, days: 3, blink: 0, blink_hour: 0, blink_off: false, blink_off_hour: 10 }; // blink: -1 = nie
 const BIN_TYPES = [
   { id: 'bio', name: 'Bio', color: '#8a5a36', shape: 'tonne', words: ['bio'] },
   { id: 'rest', name: 'Restmüll', color: '#3a404c', shape: 'tonne', words: ['rest'] },
@@ -4811,14 +4812,17 @@ const stueck = (t, i, x, y, s, an, heute) => `<g${heute ? ' class="bnh"' : ''} t
 
 const defs = (l) => `<defs>${l.map((x, i) => { const { s } = farben(x); return `<radialGradient id="bn-${i}"><stop offset="0" stop-color="${s}" stop-opacity=".85"/><stop offset=".45" stop-color="${s}" stop-opacity=".38"/><stop offset="1" stop-color="${s}" stop-opacity="0"/></radialGradient>`; }).join('')}</defs>`;
 const blinkt = (cfg, d) => { const n = Number(cfg.blink), t = new Date(d); if (n < 0) return false; t.setDate(t.getDate() - n); t.setHours(Number(cfg.blink_hour) || 0); return Date.now() >= +t; };
-const nah = (cfg, d) => dayDiff(d) <= cfg.days || blinkt(cfg, d);
+const geleert = (cfg, d) => { if (!cfg.blink_off) return false; const t = new Date(d); t.setHours(Number(cfg.blink_off_hour) || 0); return Date.now() >= +t; };
+const nah = (cfg, d) => !geleert(cfg, d) && (dayDiff(d) <= cfg.days || blinkt(cfg, d));
+// der Termin, auf den die Tonne gerade wartet
+const dran = (cfg, l) => l?.find((d) => !geleert(cfg, d));
 const daVon = (o) => Object.keys(o).map(Number);
 // g Bodenhöhe, technik: Solar oder Speicher vorhanden
 function bauen(c, g, technik) {
   const cfg = binCfg(c); if (!cfg.on) return '';
   const o = termine(c, cfg), da = daVon(o); if (!da.length) return ''; // kein Abfallkalender
-  const l = binTypes(cfg), P = platz(technik, l.length), an = (a) => !!o[a] && nah(cfg, o[a][0]);
-  const teil = (v) => l.map((x, a) => a).filter((a) => an(a) === v).map((a) => stueck(l[a], a, P.x + a * P.dx, g, P.s, v, v && blinkt(cfg, o[a][0]))).join('');
+  const l = binTypes(cfg), P = platz(technik, l.length), an = (a) => { const d = dran(cfg, o[a]); return !!d && nah(cfg, d); };
+  const teil = (v) => l.map((x, a) => a).filter((a) => an(a) === v).map((a) => stueck(l[a], a, P.x + a * P.dx, g, P.s, v, v && blinkt(cfg, dran(cfg, o[a])))).join('');
   return defs(l) + teil(false) + teil(true);
 }
 // Antippfläche über der ganzen Reihe: [links, oben, breit, hoch]
@@ -5125,6 +5129,45 @@ function enLive(c) {
   return m;
 }
 
+// ---------- Zählerstände: verbraucht ist, was zwischen zwei Ständen liegt (Stand um Mitternacht → jetzt)
+const EN_STAND = { wh: 0.001, kwh: 1, mwh: 1000, 'm³': 1, l: 0.001, 'ft³': 0.0283168, ccf: 2.83168, gal: 0.00378541 }; // → kWh bzw. m³
+const enStandF = (c, id) => EN_STAND[String(c._hass.states[id]?.attributes.unit_of_measurement).toLowerCase()] || 1;
+const enIstKwh = (c, id) => /wh$/i.test(c._hass.states[id]?.attributes.unit_of_measurement || '');
+// Verlauf eines Zählers als [Zeit, Stand]; Stand ist null, solange er nicht erreichbar war. Der erste Eintrag gilt für den Beginn.
+async function enVerlauf(c, id, a, b) {
+  const r = await c._hass.callWS({ type: 'history/history_during_period', start_time: new Date(a).toISOString(), end_time: new Date(b).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false }), f = enStandF(c, id);
+  return (r?.[id] || []).map((x) => [Math.max(a, (x.lu ?? x.lc) * 1000), isNum(x.s) ? Number(x.s) * f : null]);
+}
+// Verbrauch zwischen a und b je Abschnitt (ms). Fällt der Stand kurz auf 0 oder wird er neu eingestellt, zählt der Sprung nicht.
+async function enAbschnitte(c, id, a, b, step) {
+  const l = await enVerlauf(c, id, a, b), max = enIstKwh(c, id) ? 45 : 20, out = new Map();
+  let last = null, hoch = null;
+  if (l.length && l[0][1] === null) last = (await enVerlauf(c, id, a - 864e5, a)).filter((x) => x[1] !== null).at(-1) || null; // um Mitternacht nicht erreichbar: letzter Stand davor
+  for (const [t, v] of l) {
+    if (v === null) continue;
+    if (last) {
+      const darf = max * Math.max(1 / 12, (t - last[0]) / 36e5); let d = v - last[1];
+      if (d < 0) { hoch = Math.max(hoch ?? 0, last[1]); d = 0; } else if (d > darf) { d = hoch !== null && v >= hoch && v - hoch <= darf ? v - hoch : 0; }
+      const k = a + Math.floor((t - a) / step) * step, o = out.get(k) || { start: k, change: 0 };
+      o.change += d; o.state = v; out.set(k, o);
+    }
+    last = [t, v];
+  }
+  return [...out.values()];
+}
+// Zähler ohne Statistik über mehrere Tage: nur die Stände um Mitternacht, den ganzen Verlauf bloß an Tagen, an denen etwas nicht passt
+async function enTage(c, id, start) {
+  const n = -dayDiff(start), at = (i) => { const d = new Date(start); d.setDate(d.getDate() + i); return +d; }, max = enIstKwh(c, id) ? 300 : 60;
+  const st = await Promise.all(Array.from({ length: n + 1 }, (_, i) => enVerlauf(c, id, at(i), at(i) + 1000).then((l) => l[0])));
+  const tage = await Promise.all(st.slice(0, n).map(async (a, i) => {
+    const b = st[i + 1]; if (!a && !b) return null;
+    const d = a && b && a[1] !== null && b[1] !== null ? b[1] - a[1] : -1;
+    if (d >= 0 && d <= max) return { start: at(i), change: d, state: b[1] };
+    const l = await enAbschnitte(c, id, at(i), at(i + 1) - 1, 864e5 * 2); return l[0] || null;
+  }));
+  return tage.filter(Boolean);
+}
+
 // ---------- Heute und die letzten 30 Tage aus der Langzeitstatistik von Home Assistant (nur lesen)
 const enKey = (c) => hash(JSON.stringify([c.cfg.energy.devices, c.cfg.energy.slots]));
 async function enStat(c, start, period) {
@@ -5134,8 +5177,17 @@ async function enStat(c, start, period) {
   if (period === '5minute') for (const k of ['battery', 'car', 'car2']) { const id = enSocId(c, k, L[k]); if (id) ids.add(id); }
   if (!ids.size) return [];
   const r = await c._hass.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), statistic_ids: [...ids], period, types: ['mean', 'change', 'state'], units: { power: 'W', energy: 'kWh', volume: 'm³', volume_flow_rate: 'm³/h' } });
-  const H = { '5minute': 1 / 12, hour: 1, day: 24 }[period], rows = new Map();
+  const H = { '5minute': 1 / 12, hour: 1, day: 24 }[period], rows = new Map(), stand = Object.keys(EN_SLOTS).flatMap((k) => [sl(k).energy, sl(k).energy_out]).filter(Boolean);
+  // Zähler, für die Home Assistant keine Statistik führt (ohne state_class): Stände aus dem Verlauf
+  await Promise.all(stand.filter((id) => !r[id]?.length && c._hass.states[id]).map(async (id) => { try { r[id] = await (period === '5minute' ? enAbschnitte(c, id, +start, Date.now(), 3e5) : enTage(c, id, start)); } catch (e) { /* ohne Verlauf bleibt der Zähler leer */ } }));
   for (const id in r) for (const p of r[id]) { const t = typeof p.start === 'number' ? p.start : Date.parse(p.start); if (!rows.has(t)) rows.set(t, {}); rows.get(t)[id] = p; }
+  // Statistik gibt es nur alle 5 Minuten: der Rest bis zum aktuellen Zählerstand kommt als angefangener Abschnitt dazu
+  const offen = {};
+  if (period === '5minute') for (const id of stand) {
+    const p = r[id]?.at(-1), s = c._hass.states[id]?.state, d = p && isNum(p.state) && isNum(s) ? Number(s) * enStandF(c, id) - p.state : 0;
+    if (d > 0 && d < (enIstKwh(c, id) ? 45 : 20) / 2) offen[id] = { change: d, state: p.state + d };
+  }
+  if (Object.keys(offen).length) rows.set(Infinity, offen);
   const out = [];
   for (const [t, v] of [...rows].sort((a, b) => a[0] - b[0])) {
     const mean = (id) => v[id]?.mean ?? null;
@@ -5165,7 +5217,7 @@ function enLiveBase(c) {
 }
 const EN_SUMS = ['solar', 'dis', 'ch', 'car', 'car2', 'water', 'gas', 'imp', 'exp', 'home', 'homeN', 'carN', 'car2N'];
 const enAdd = (l) => Object.fromEntries(EN_SUMS.map((k) => [k, l.reduce((s, o) => s + (o[k] || 0), 0)]));
-const enToday = (c) => c.load(`entoday${enKey(c)}:${dayStart().getTime()}`, 300e3, async () => { const rows = await enStat(c, dayStart(), '5minute'); return { rows, sum: enAdd(rows) }; });
+const enToday = (c) => c.load(`entoday${enKey(c)}:${dayStart().getTime()}`, 300e3, async () => { const rows = await enStat(c, dayStart(), '5minute'); return { rows: rows.filter((o) => o.t < Infinity), sum: enAdd(rows) }; });
 // 30 Tage, der letzte ist heute
 function enMonth(c) {
   const { L, meter } = enLiveBase(c), fine = meter || L.battery.length || L.solar.length;
@@ -5538,7 +5590,7 @@ const ED_SECTIONS = {
     ['Hell und dunkel', F.ent('theme/sensor', 'Helligkeitssensor', 'lux'), ...(c.theme?.sensor ? [F.num('theme/dark_below', 'Dunkel unter', 10, 1, 0, 500, ' lx'), F.num('theme/light_above', 'Hell über', 20, 1, 1, 1000, ' lx')] : []), F.text('theme/background', 'Hintergrund hell', 'CSS, z. B. #5a8fd8'), F.text('theme/background_dark', 'Hintergrund dunkel', 'CSS, z. B. #0b1024')],
     ['Hinweise oben rechts', F.list('alerts', 'Hinweis', 'state', () => [['', F.text('text', 'Text'), F.ent('entity', 'Gerät', 'state'), F.text('state', 'Bei Zustand', 'on'), F.icon('alert')]])], ['Personen oben rechts', F.list('people', 'Person', 'person', edPart('person'))],
     ['Technik', F.opt('kiosk', 'Vollbild', [['auto', 'Mit ?kiosk'], [true, 'Immer'], [false, 'Nie']], 'auto'), F.sw('auto_reload', 'Neue Version selbst laden', true), F.opt('scaling', 'Skalierung', [[undefined, 'Normal'], ['transform', 'Für alte Browser']])]] },
-  bins: { n: 'Mülltonnen', g: (c, h) => [['', F.sw('energy/bins/on', 'Am Haus zeigen', true), F.num('energy/bins/days', 'Leuchtet vorher', 3, 1, 0, 14, ' Tage'), F.opt('energy/bins/blink', 'Blinkt ab', [[0, 'Abholtag'], [1, '1 Tag vorher'], [2, '2 Tage'], [3, '3 Tage'], [-1, 'Nie']], 0), ...(Number(c.energy?.bins?.blink ?? 0) >= 0 ? [F.num('energy/bins/blink_hour', 'Uhrzeit dafür', 0, 1, 0, 23, ' Uhr')] : []), F.opt('energy/bins/calendar', 'Kalender', [[undefined, 'Alle'], ...arr(c.calendars).map(ent).map((k) => k.name || h?.states[k.entity]?.attributes.friendly_name || k.entity).map((n) => [n, n])])],
+  bins: { n: 'Mülltonnen', g: (c, h) => [['', F.sw('energy/bins/on', 'Am Haus zeigen', true), F.num('energy/bins/days', 'Leuchtet vorher', 3, 1, 0, 14, ' Tage'), F.opt('energy/bins/blink', 'Blinkt ab', [[0, 'Abholtag'], [1, '1 Tag vorher'], [2, '2 Tage'], [3, '3 Tage'], [-1, 'Nie']], 0), ...(Number(c.energy?.bins?.blink ?? 0) >= 0 ? [F.num('energy/bins/blink_hour', 'Uhrzeit dafür', 0, 1, 0, 23, ' Uhr')] : []), F.sw('energy/bins/blink_off', 'Am Abholtag abschalten', false), ...(c.energy?.bins?.blink_off ? [F.num('energy/bins/blink_off_hour', 'Abschalten ab', 10, 1, 0, 23, ' Uhr')] : []), F.opt('energy/bins/calendar', 'Kalender', [[undefined, 'Alle'], ...arr(c.calendars).map(ent).map((k) => k.name || h?.states[k.entity]?.attributes.friendly_name || k.entity).map((n) => [n, n])])],
     ['Tonnen', F.list('energy/bins/types', 'Tonne', 'leer', () => [['', edName, F.opt('shape', 'Form', [['tonne', 'Tonne'], ['sack', 'Sack']], 'tonne'), F.color(BIN_COLORS), F.words('words', 'Suchwörter', 'z. B. Bio, Grün')]], { neu: () => ({ id: `t${Date.now().toString(36)}`, name: '', color: '#3f9b57', shape: 'tonne' }), bild: (o) => EnTonnen.bild(o) })],
     ['Welcher Termin gehört wozu?', { t: 'assign', k: 'energy/bins/assign' }]] },
   home: { n: 'Übersicht', g: () => [['Kacheln', F.sw('weather_tile', 'Wetter', true), F.sw('calendar_tile', 'Kalender')],

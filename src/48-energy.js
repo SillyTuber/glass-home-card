@@ -126,6 +126,45 @@ function enLive(c) {
   return m;
 }
 
+// ---------- Zählerstände: verbraucht ist, was zwischen zwei Ständen liegt (Stand um Mitternacht → jetzt)
+const EN_STAND = { wh: 0.001, kwh: 1, mwh: 1000, 'm³': 1, l: 0.001, 'ft³': 0.0283168, ccf: 2.83168, gal: 0.00378541 }; // → kWh bzw. m³
+const enStandF = (c, id) => EN_STAND[String(c._hass.states[id]?.attributes.unit_of_measurement).toLowerCase()] || 1;
+const enIstKwh = (c, id) => /wh$/i.test(c._hass.states[id]?.attributes.unit_of_measurement || '');
+// Verlauf eines Zählers als [Zeit, Stand]; Stand ist null, solange er nicht erreichbar war. Der erste Eintrag gilt für den Beginn.
+async function enVerlauf(c, id, a, b) {
+  const r = await c._hass.callWS({ type: 'history/history_during_period', start_time: new Date(a).toISOString(), end_time: new Date(b).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false }), f = enStandF(c, id);
+  return (r?.[id] || []).map((x) => [Math.max(a, (x.lu ?? x.lc) * 1000), isNum(x.s) ? Number(x.s) * f : null]);
+}
+// Verbrauch zwischen a und b je Abschnitt (ms). Fällt der Stand kurz auf 0 oder wird er neu eingestellt, zählt der Sprung nicht.
+async function enAbschnitte(c, id, a, b, step) {
+  const l = await enVerlauf(c, id, a, b), max = enIstKwh(c, id) ? 45 : 20, out = new Map();
+  let last = null, hoch = null;
+  if (l.length && l[0][1] === null) last = (await enVerlauf(c, id, a - 864e5, a)).filter((x) => x[1] !== null).at(-1) || null; // um Mitternacht nicht erreichbar: letzter Stand davor
+  for (const [t, v] of l) {
+    if (v === null) continue;
+    if (last) {
+      const darf = max * Math.max(1 / 12, (t - last[0]) / 36e5); let d = v - last[1];
+      if (d < 0) { hoch = Math.max(hoch ?? 0, last[1]); d = 0; } else if (d > darf) { d = hoch !== null && v >= hoch && v - hoch <= darf ? v - hoch : 0; }
+      const k = a + Math.floor((t - a) / step) * step, o = out.get(k) || { start: k, change: 0 };
+      o.change += d; o.state = v; out.set(k, o);
+    }
+    last = [t, v];
+  }
+  return [...out.values()];
+}
+// Zähler ohne Statistik über mehrere Tage: nur die Stände um Mitternacht, den ganzen Verlauf bloß an Tagen, an denen etwas nicht passt
+async function enTage(c, id, start) {
+  const n = -dayDiff(start), at = (i) => { const d = new Date(start); d.setDate(d.getDate() + i); return +d; }, max = enIstKwh(c, id) ? 300 : 60;
+  const st = await Promise.all(Array.from({ length: n + 1 }, (_, i) => enVerlauf(c, id, at(i), at(i) + 1000).then((l) => l[0])));
+  const tage = await Promise.all(st.slice(0, n).map(async (a, i) => {
+    const b = st[i + 1]; if (!a && !b) return null;
+    const d = a && b && a[1] !== null && b[1] !== null ? b[1] - a[1] : -1;
+    if (d >= 0 && d <= max) return { start: at(i), change: d, state: b[1] };
+    const l = await enAbschnitte(c, id, at(i), at(i + 1) - 1, 864e5 * 2); return l[0] || null;
+  }));
+  return tage.filter(Boolean);
+}
+
 // ---------- Heute und die letzten 30 Tage aus der Langzeitstatistik von Home Assistant (nur lesen)
 const enKey = (c) => hash(JSON.stringify([c.cfg.energy.devices, c.cfg.energy.slots]));
 async function enStat(c, start, period) {
@@ -135,8 +174,17 @@ async function enStat(c, start, period) {
   if (period === '5minute') for (const k of ['battery', 'car', 'car2']) { const id = enSocId(c, k, L[k]); if (id) ids.add(id); }
   if (!ids.size) return [];
   const r = await c._hass.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), statistic_ids: [...ids], period, types: ['mean', 'change', 'state'], units: { power: 'W', energy: 'kWh', volume: 'm³', volume_flow_rate: 'm³/h' } });
-  const H = { '5minute': 1 / 12, hour: 1, day: 24 }[period], rows = new Map();
+  const H = { '5minute': 1 / 12, hour: 1, day: 24 }[period], rows = new Map(), stand = Object.keys(EN_SLOTS).flatMap((k) => [sl(k).energy, sl(k).energy_out]).filter(Boolean);
+  // Zähler, für die Home Assistant keine Statistik führt (ohne state_class): Stände aus dem Verlauf
+  await Promise.all(stand.filter((id) => !r[id]?.length && c._hass.states[id]).map(async (id) => { try { r[id] = await (period === '5minute' ? enAbschnitte(c, id, +start, Date.now(), 3e5) : enTage(c, id, start)); } catch (e) { /* ohne Verlauf bleibt der Zähler leer */ } }));
   for (const id in r) for (const p of r[id]) { const t = typeof p.start === 'number' ? p.start : Date.parse(p.start); if (!rows.has(t)) rows.set(t, {}); rows.get(t)[id] = p; }
+  // Statistik gibt es nur alle 5 Minuten: der Rest bis zum aktuellen Zählerstand kommt als angefangener Abschnitt dazu
+  const offen = {};
+  if (period === '5minute') for (const id of stand) {
+    const p = r[id]?.at(-1), s = c._hass.states[id]?.state, d = p && isNum(p.state) && isNum(s) ? Number(s) * enStandF(c, id) - p.state : 0;
+    if (d > 0 && d < (enIstKwh(c, id) ? 45 : 20) / 2) offen[id] = { change: d, state: p.state + d };
+  }
+  if (Object.keys(offen).length) rows.set(Infinity, offen);
   const out = [];
   for (const [t, v] of [...rows].sort((a, b) => a[0] - b[0])) {
     const mean = (id) => v[id]?.mean ?? null;
@@ -166,7 +214,7 @@ function enLiveBase(c) {
 }
 const EN_SUMS = ['solar', 'dis', 'ch', 'car', 'car2', 'water', 'gas', 'imp', 'exp', 'home', 'homeN', 'carN', 'car2N'];
 const enAdd = (l) => Object.fromEntries(EN_SUMS.map((k) => [k, l.reduce((s, o) => s + (o[k] || 0), 0)]));
-const enToday = (c) => c.load(`entoday${enKey(c)}:${dayStart().getTime()}`, 300e3, async () => { const rows = await enStat(c, dayStart(), '5minute'); return { rows, sum: enAdd(rows) }; });
+const enToday = (c) => c.load(`entoday${enKey(c)}:${dayStart().getTime()}`, 300e3, async () => { const rows = await enStat(c, dayStart(), '5minute'); return { rows: rows.filter((o) => o.t < Infinity), sum: enAdd(rows) }; });
 // 30 Tage, der letzte ist heute
 function enMonth(c) {
   const { L, meter } = enLiveBase(c), fine = meter || L.battery.length || L.solar.length;

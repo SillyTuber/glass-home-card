@@ -149,6 +149,8 @@ energy:
     days: 3                                # leuchten ab so vielen Tagen vorher
     blink: 0                               # blinken ab so vielen Tagen vorher, 0 = Abholtag, -1 = nie
     blink_hour: 0                          # Uhrzeit dafür, z. B. blink: 1 und blink_hour: 18 = am Vorabend
+    blink_off: true                        # am Abholtag wieder abschalten, die Tonne steht dann blass da (Standard: false)
+    blink_off_hour: 10                     # ab dieser Uhrzeit
     calendar: Abfall                       # nur dieser Kalender (Name), optional
     types:                                 # eigene Tonnen, sonst Bio, Restmüll, Papier, Gelber Sack
       - { id: bio, name: Bio, color: "#8a5a36", shape: tonne, words: [bio] }   # shape: tonne oder sack; words = Suchwörter im Termin
@@ -186,7 +188,9 @@ Netz, je nachdem was der Zähler liefert (gilt für jeden Lesekopf, z. B. bitSha
 | fortlaufende Zählerstände (1.8.0 und 2.8.0) | „Zähler Bezug“ und „Zähler Einspeisung“ |
 
 Tageswerte muss der Zähler nicht liefern, sie werden aus den Zählerständen berechnet. Meldet ein Lesekopf nach einem Neustart
-kurz 0, wird der Sprung zurück auf den vollen Zählerstand nicht als Verbrauch gezählt.
+kurz 0, wird der Sprung zurück auf den vollen Zählerstand nicht als Verbrauch gezählt. Führt Home Assistant für einen Zähler
+keine Statistik (keine `state_class`), liest die Karte seine Stände aus dem Verlauf: Stand um Mitternacht bis jetzt. Ältere Tage
+gibt es dann nur, solange Home Assistant den Verlauf aufbewahrt (üblich sind 10 Tage).
 
 ## Klima
 
