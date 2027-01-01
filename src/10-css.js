@@ -932,6 +932,9 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .nwz:active{background:rgba(255,255,255,.1)}.nwz .ni{width:36px;height:36px;border-radius:11px}.nwz .ni .ic{font-size:19px}
 .nwz .nt b{font-size:15px;font-weight:500}.nwz .nt span{font-size:12.5px;white-space:nowrap}.nwz strong{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}.nwz.off{opacity:.6}
 .nwb{display:flex;align-items:flex-end;gap:3px;height:16px;flex:none}.nwb s{width:4px;height:6px;border-radius:2px;background:rgba(255,255,255,.22)}.nwb s:nth-child(2){height:11px}.nwb s:nth-child(3){height:16px}.nwb s.on{background:var(--q)}
+.nwsb{display:flex;gap:2px;letter-spacing:0;text-transform:none}.nwsb button{border:0;background:none;color:#fff;font:inherit;font-size:13px;height:32px;padding:0 10px;border-radius:16px;opacity:.8}.nwsb button.on{background:rgba(255,255,255,.18);font-weight:600;opacity:1}.nwsb i{font-style:normal;margin-left:4px}
+.zb.nwlb{margin:8px 0 2px;justify-content:center;height:40px;border-radius:20px}
+.sheet.enpop.nwpp{width:520px}.nwpl{height:410px;margin-top:6px}.nwpl .cap{margin-top:10px}.nwpl .nwz:active{background:none}.nwz.weg strong{color:#ffb09e}
 .nwh{display:flex;align-items:center;gap:12px}
 .nwk{margin:12px 0 2px;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.1);border-left:5px solid var(--q)}
 .nwk b{display:block;font-size:26px;font-weight:400;line-height:1.2}.nwk small{font-size:14px;margin-left:5px}.nwk span{font-size:14px}

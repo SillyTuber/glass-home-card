@@ -86,6 +86,7 @@ class GlassHomeCard extends HTMLElement {
       this._alarmCheck();
       this._idleCheck();
       PAGES[this._page]?.tick?.(this);
+      nwAuto(this);
     }, 5000);
     gaLightResume(this);
     if (this._wantKiosk()) this._kiosk();
@@ -177,7 +178,7 @@ class GlassHomeCard extends HTMLElement {
     st.addEventListener('contextmenu', (e) => e.preventDefault());
     st.addEventListener('keydown', (e) => {
       this._lastAct = Date.now();
-      if (e.key === 'Escape') { if (this.ui.enPop || this.ui.enCfg) ACTIONS.enzu(this); else if (this.ui.netPop != null) ACTIONS.netzu(this); else ACTIONS.roomclose(this); }
+      if (e.key === 'Escape') { if (this.ui.enPop || this.ui.enCfg) ACTIONS.enzu(this); else if (this.ui.netPop != null) ACTIONS.netzu(this); else if (this.ui.nwLog) ACTIONS.nwlog(this); else ACTIONS.roomclose(this); }
       if (!e.target.matches?.('.tin')) return;
       e.stopPropagation();
       if (e.target.matches('.enin')) { if (e.key === 'Enter') e.target.blur(); return; }
@@ -695,7 +696,7 @@ class GlassHomeCard extends HTMLElement {
       this._main = fresh;
       this._shown = this._page;
     } else this._set(this._main, mainHtml);
-    this._set(this._sheet, enSheet(this) || netSheet(this) || roomSheet(this));
+    this._set(this._sheet, enSheet(this) || netSheet(this) || nwSheet(this) || roomSheet(this));
     this._counts();
     this._navInd();
     try { p.after?.(this); } catch (e) { console.error('[glass-home]', e); }
@@ -808,7 +809,7 @@ class GlassHomeCard extends HTMLElement {
     if (id === this._page || this._going || !PAGES[id] || !this.cfg.pages.some((p) => p.id === id)) return;
     this._going = true;
     this.ui.room = null;
-    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null, nwEdit: null, nwSel: null, nwZm: null });
+    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null, nwEdit: null, nwSel: null, nwZm: null, nwLog: false });
     if (!this._lastAct) this._lastAct = Date.now();
     this._phase = 'leave';
     this.ui.navMore = false;

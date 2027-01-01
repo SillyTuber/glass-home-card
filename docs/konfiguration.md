@@ -366,6 +366,8 @@ network:
   good: -75                                # ab diesem Empfang in dBm grün
   weak: -85                                # darunter rot
   gateway: Zentrale                        # Name des Thread-Routers am Netzwerk
+  auto: false                              # true: von selbst neu messen, solange ein Dashboard läuft
+  auto_minutes: 60                         # Abstand in Minuten (ab 5), im Takt der Uhr: 60 = zur vollen Stunde
 ```
 
 Räume und Geräte werden mit „Anordnen“ auf der Seite verschoben. Die Werte sind der letzte Stand, den Home Assistant
@@ -373,6 +375,10 @@ gelesen hat, die Uhrzeit steht rechts oben. Der runde Pfeil fragt die Geräte am
 
 Grundriss, Radar und Baum lassen sich vergrößern: mit zwei Fingern, dem Mausrad oder doppeltem Antippen einer freien Stelle.
 Verschoben wird mit einem Finger, „Zurücksetzen“ zeigt wieder alles. Das geht auch beim Anordnen.
+
+Die Geräteliste sortiert nach Empfang, Name oder Raum, nochmal antippen dreht die Richtung. „Protokoll“ zeigt, wann Geräte in
+den letzten 10 Tagen nicht erreichbar waren, bei einem ausgewählten Gerät nur dessen Abbrüche. Es kommt aus dem Verlauf von Home
+Assistant und reicht höchstens so weit zurück, wie dieser aufbewahrt wird.
 
 ## Groupalarm
 

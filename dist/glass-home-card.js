@@ -1,7 +1,7 @@
-/* Glass Home build:60d5c3d5ce – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
+/* Glass Home build:f320bb4031 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
 (() => {
 'use strict';
-const BUILD = '60d5c3d5ce';
+const BUILD = 'f320bb4031';
 /*
  * Glass Home – Tablet-Dashboard für Home Assistant
  * Eine einzelne Karte (custom:glass-home-card) mit sieben Seiten im Glas-Look.
@@ -1048,6 +1048,9 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .nwz:active{background:rgba(255,255,255,.1)}.nwz .ni{width:36px;height:36px;border-radius:11px}.nwz .ni .ic{font-size:19px}
 .nwz .nt b{font-size:15px;font-weight:500}.nwz .nt span{font-size:12.5px;white-space:nowrap}.nwz strong{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}.nwz.off{opacity:.6}
 .nwb{display:flex;align-items:flex-end;gap:3px;height:16px;flex:none}.nwb s{width:4px;height:6px;border-radius:2px;background:rgba(255,255,255,.22)}.nwb s:nth-child(2){height:11px}.nwb s:nth-child(3){height:16px}.nwb s.on{background:var(--q)}
+.nwsb{display:flex;gap:2px;letter-spacing:0;text-transform:none}.nwsb button{border:0;background:none;color:#fff;font:inherit;font-size:13px;height:32px;padding:0 10px;border-radius:16px;opacity:.8}.nwsb button.on{background:rgba(255,255,255,.18);font-weight:600;opacity:1}.nwsb i{font-style:normal;margin-left:4px}
+.zb.nwlb{margin:8px 0 2px;justify-content:center;height:40px;border-radius:20px}
+.sheet.enpop.nwpp{width:520px}.nwpl{height:410px;margin-top:6px}.nwpl .cap{margin-top:10px}.nwpl .nwz:active{background:none}.nwz.weg strong{color:#ffb09e}
 .nwh{display:flex;align-items:center;gap:12px}
 .nwk{margin:12px 0 2px;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.1);border-left:5px solid var(--q)}
 .nwk b{display:block;font-size:26px;font-weight:400;line-height:1.2}.nwk small{font-size:14px;margin-left:5px}.nwk span{font-size:14px}
@@ -1332,6 +1335,7 @@ class GlassHomeCard extends HTMLElement {
       this._alarmCheck();
       this._idleCheck();
       PAGES[this._page]?.tick?.(this);
+      nwAuto(this);
     }, 5000);
     gaLightResume(this);
     if (this._wantKiosk()) this._kiosk();
@@ -1423,7 +1427,7 @@ class GlassHomeCard extends HTMLElement {
     st.addEventListener('contextmenu', (e) => e.preventDefault());
     st.addEventListener('keydown', (e) => {
       this._lastAct = Date.now();
-      if (e.key === 'Escape') { if (this.ui.enPop || this.ui.enCfg) ACTIONS.enzu(this); else if (this.ui.netPop != null) ACTIONS.netzu(this); else ACTIONS.roomclose(this); }
+      if (e.key === 'Escape') { if (this.ui.enPop || this.ui.enCfg) ACTIONS.enzu(this); else if (this.ui.netPop != null) ACTIONS.netzu(this); else if (this.ui.nwLog) ACTIONS.nwlog(this); else ACTIONS.roomclose(this); }
       if (!e.target.matches?.('.tin')) return;
       e.stopPropagation();
       if (e.target.matches('.enin')) { if (e.key === 'Enter') e.target.blur(); return; }
@@ -1941,7 +1945,7 @@ class GlassHomeCard extends HTMLElement {
       this._main = fresh;
       this._shown = this._page;
     } else this._set(this._main, mainHtml);
-    this._set(this._sheet, enSheet(this) || netSheet(this) || roomSheet(this));
+    this._set(this._sheet, enSheet(this) || netSheet(this) || nwSheet(this) || roomSheet(this));
     this._counts();
     this._navInd();
     try { p.after?.(this); } catch (e) { console.error('[glass-home]', e); }
@@ -2054,7 +2058,7 @@ class GlassHomeCard extends HTMLElement {
     if (id === this._page || this._going || !PAGES[id] || !this.cfg.pages.some((p) => p.id === id)) return;
     this._going = true;
     this.ui.room = null;
-    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null, nwEdit: null, nwSel: null, nwZm: null });
+    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null, nwEdit: null, nwSel: null, nwZm: null, nwLog: false });
     if (!this._lastAct) this._lastAct = Date.now();
     this._phase = 'leave';
     this.ui.navMore = false;
@@ -5336,7 +5340,7 @@ function nwModel(raw, brs) {
   for (const n of nodes) { n.rssi = n.up ? link(n.id, n.up)?.rssi ?? null : null; delete n.nb; delete n.rt; }
   return { nodes, links: [...links.values()].map(({ a, b, rssi }) => ({ a, b, rssi })), channel: brs[0]?.channel ?? raw.map((r) => r.a['0/53/0']).find(isNum),
     // Home Assistant liest die Tabellen nur beim Abfragen eines Geräts: der älteste Stand zählt
-    stand: Math.min(...raw.filter((r) => r.t && N.get(r.id)?.role === 'router').map((r) => r.t)) };
+    stand: Math.min(...raw.filter((r) => r.t && N.get(r.id)?.role === 'router').map((r) => r.t)), neu: Math.max(...raw.filter((r) => r.t && N.get(r.id)?.role === 'router').map((r) => r.t)) };
 }
 
 // ---------- Aufbereitung für die Anzeige
@@ -5526,6 +5530,63 @@ const nwVia = (d, n) => (!n.ok ? 'Nicht erreichbar' : n.up ? `über ${d.by.get(n
 // schwächster zuerst, ohne Messwert ganz unten
 const nwSort = (l) => [...l].sort((a, b) => a.ok - b.ok || (a.rssi ?? 0) - (b.rssi ?? 0) || a.name.localeCompare(b.name, 'de'));
 
+// Geräteliste: nach Empfang, Name oder Raum, nochmal antippen dreht die Richtung. Ohne Messwert immer unten, offline zählt als schwächster
+const NW_SORT = { rssi: 'Empfang', name: 'Name', room: 'Raum' };
+function nwListe(c, l) {
+  const { k, ab } = c.ui.nwSort || { k: 'rssi' }, r = ab ? -1 : 1, leer = (n) => (k === 'rssi' ? n.ok && n.rssi === null : k === 'room' && !n.room), de = (a, b) => a.localeCompare(b, 'de');
+  const v = { rssi: (a, b) => (a.ok ? a.rssi : -999) - (b.ok ? b.rssi : -999), name: (a, b) => de(a.name, b.name), room: (a, b) => de(a.room, b.room) }[k];
+  return [...l].sort((a, b) => leer(a) - leer(b) || (leer(a) ? 0 : v(a, b) * r) || de(a.name, b.name));
+}
+ACTIONS.nwsort = (c, k) => { const s = c.ui.nwSort || { k: 'rssi' }; c.ui.nwSort = { k, ab: s.k === k ? !s.ab : false }; c.update(true); };
+const nwLogBtn = '<button class="zb nwlb" data-act="nwlog">' + ic('clock') + 'Protokoll</button>';
+
+// Protokoll: wann ein Gerät für Home Assistant nicht erreichbar war, aus dem Verlauf je einer Entität (nur lesen)
+const NW_TAGE = 10;
+async function nwLogLoad(c, nodes) {
+  const w = (e) => { const i = ['climate', 'light', 'switch', 'cover', 'lock', 'binary_sensor', 'sensor'].indexOf(e.split('.')[0]); return i < 0 ? 99 : i; };
+  const wer = new Map(nodes.map((n) => [nwEnts(c, n.id).filter((e) => c._hass.states[e]).sort((a, b) => w(a) - w(b))[0], n.id]).filter((x) => x[0]));
+  if (!wer.size) return [];
+  const von = Date.now() - NW_TAGE * 864e5, r = await c._hass.callWS({ type: 'history/history_during_period', start_time: new Date(von).toISOString(), entity_ids: [...wer.keys()], minimal_response: true, no_attributes: true, significant_changes_only: false });
+  const l = [];
+  for (const [e, id] of wer) {
+    const neu = (Number(c._hass.devices[id]?.created_at) || 0) * 1000; // davor gehörte der Verlauf zu einer anderen Anbindung
+    let weg = null;
+    for (const x of r?.[e] || []) {
+      const t = (x.lc ?? x.lu) * 1000;
+      if (x.s === 'unavailable') weg ??= t;
+      else if (weg !== null) { if (weg >= neu) l.push({ ids: [id], a: weg, b: t }); weg = null; }
+    }
+    if (weg !== null) l.push({ ids: [id], a: Math.max(weg, neu), b: null });
+  }
+  // Was viele im selben Moment trifft, ist ein Neustart oder die Zentrale: eine Zeile
+  const out = [], viele = Math.max(3, wer.size / 2);
+  l.sort((a, b) => a.a - b.a);
+  for (let i = 0; i < l.length;) {
+    let j = i; while (j < l.length && l[j].a - l[i].a < 15e3) j++;
+    const g = l.slice(i, j), ids = [...new Set(g.flatMap((x) => x.ids))];
+    if (ids.length >= viele) out.push({ ids, a: l[i].a, b: g.some((x) => x.b === null) ? null : Math.max(...g.map((x) => x.b)) });
+    else out.push(...g.filter((x) => x.b === null || x.b - x.a >= 2000)); // ein einzelnes Zucken ist nur das Neuladen in Home Assistant
+    i = j;
+  }
+  return out.reverse();
+}
+const nwDauer = (ms) => { const s = Math.round(ms / 1000), m = Math.floor(s / 60), h = Math.floor(m / 60); return s < 2 ? 'kurz' : s < 60 ? `${s} s` : m < 60 ? `${m} min` : h < 48 ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.round(h / 24)} Tage`; };
+function nwSheet(c) {
+  if (!c.ui.nwLog || c._page !== 'network') return null;
+  const d = nwData(c); if (!d) return null;
+  const nodes = d.nodes.filter((n) => n.id !== NW_BR), sel = d.by.get(c.ui.nwSel), eins = sel && sel.id !== NW_BR ? sel : null, key = 'nwlog', alle = c.load(key, 60e3, () => nwLogLoad(c, nodes));
+  const l = alle?.filter((x) => !eins || x.ids.includes(eins.id)), tag = (t) => { const n = dayDiff(t); return n === 0 ? 'Heute' : n === -1 ? 'Gestern' : `${wdShort(new Date(t))}, ${dm(new Date(t))}`; }, uhr = (t, a) => `${dayDiff(t) === dayDiff(a) ? '' : `${tag(t)} `}${hm(t)}`;
+  let vor = '';
+  const zeile = (x) => {
+    const n = d.by.get(x.ids[0]), viele = x.ids.length > 1, t = tag(x.a), kopf = t === vor ? '' : `<div class="cap">${t}</div>`; vor = t;
+    const wieder = x.b === null ? 'noch nicht wieder da' : `wieder da ${uhr(x.b, x.a)}`;
+    return `${kopf}<div class="nwz${x.b === null ? ' weg' : ''}"><span class="ni">${ic(viele ? 'mesh' : n?.icon || 'plug')}</span><span class="nt"><b>${viele ? `${x.ids.length} Geräte gleichzeitig` : esc(n?.name || 'Gerät')}</b><span>weg ${hm(x.a)} · ${wieder}</span></span><strong>${nwDauer((x.b ?? Date.now()) - x.a)}</strong></div>`;
+  };
+  const inhalt = l ? (l.length ? l.slice(0, 200).map(zeile).join('') : '<div class="nwx">Keine Abbrüche aufgezeichnet</div>') : `<div class="nwx">${c.data[key]?.err ? 'Verlauf nicht lesbar' : 'Wird gelesen …'}</div>`;
+  return `<div id="sheet" class="open"><div class="dim" data-act="nwlog"></div><section class="sheet enpop nwpp" style="--c:#8fc3ff"><div class="enph"><div class="ebi">${ic('clock')}</div><div class="eti"><b>Protokoll</b><span>${eins ? esc(eins.name) : 'Alle Geräte'} · letzte ${NW_TAGE} Tage</span></div><button class="rb" data-act="nwlog" aria-label="Schließen">${ic('x')}</button></div><div class="nwpl scroll">${inhalt}</div></section></div>`;
+}
+ACTIONS.nwlog = (c) => { c.ui.nwLog = !c.ui.nwLog; c.update(true); };
+
 function nwSide(c, d) {
   const n = d.by.get(c.ui.nwSel), fact = (v, t, k = '') => `<div class="${k}"><b>${v}</b><span>${t}</span></div>`;
   if (n) {
@@ -5533,12 +5594,12 @@ function nwSide(c, d) {
     const art = n.id === NW_BR ? 'Zentrale' : n.role === 'router' ? 'Verstärker' : 'Endgerät';
     return `<div class="tile nwt" ${c.in()}><div class="nwh"><div class="ni">${ic(n.icon)}</div><div class="nt"><b>${esc(n.name)}</b><span>${esc([n.room, art].filter(Boolean).join(' · '))}</span></div><button class="rb" data-act="nwsel:" aria-label="Schließen">${ic('x')}</button></div>
       ${n.id === NW_BR ? '' : `<div class="nwk" style="--q:${NW_COL[n.ok ? nwQ(c, n.rssi) : 'none']}"><b>${n.ok ? (n.rssi === null ? NW_TXT.none : `${nwDb(n.rssi)}<small>dBm</small>`) : 'Offline'}</b><span>${esc(nwVia(d, n))}${n.guess && n.ok ? ' (erschlossen)' : ''}</span></div>`}
-      <div class="nws scroll">${kids.length ? `<div class="cap">Hängt hier dran</div>${kids.map((x) => nwRow(c, x, x.room)).join('')}` : ''}${rest.length ? `<div class="cap">Hört auch</div>${rest.map((x) => nwRow(c, x.n, x.n.room, x.rssi)).join('')}` : ''}</div></div>`;
+      <div class="nws scroll">${kids.length ? `<div class="cap">Hängt hier dran</div>${kids.map((x) => nwRow(c, x, x.room)).join('')}` : ''}${rest.length ? `<div class="cap">Hört auch</div>${rest.map((x) => nwRow(c, x.n, x.n.room, x.rssi)).join('')}` : ''}</div>${n.id === NW_BR ? '' : nwLogBtn}</div>`;
   }
-  const g = d.nodes.filter((x) => x.id !== NW_BR), weak = g.filter((x) => x.ok && nwQ(c, x.rssi) === 'poor').length, off = g.filter((x) => !x.ok).length;
+  const g = d.nodes.filter((x) => x.id !== NW_BR), weak = g.filter((x) => x.ok && nwQ(c, x.rssi) === 'poor').length, off = g.filter((x) => !x.ok).length, so = c.ui.nwSort || { k: 'rssi' };
   return `<div class="tile nwt" ${c.in()}><div class="cap">Thread-Netz${d.channel ? `<small>${[`Kanal ${d.channel}`, isFinite(d.stand) ? `Stand ${when(d.stand)}` : ''].filter(Boolean).join(' · ')}</small>` : ''}</div>
     <div class="nwf">${fact(g.length, 'Geräte')}${fact(g.filter((x) => x.role === 'router').length, 'Verstärker')}${fact(weak, 'Schwach', weak ? 'poor' : '')}${fact(off, 'Offline', off ? 'poor' : '')}</div>
-    <div class="cap">Schwächster Empfang</div><div class="nws scroll">${nwSort(g.filter((x) => !x.ok || x.rssi !== null)).slice(0, 8).map((x) => nwRow(c, x, nwVia(d, x))).join('')}</div></div>`;
+    <div class="cap">Geräte<div class="nwsb">${Object.entries(NW_SORT).map(([k, t]) => `<button class="${k === so.k ? 'on' : ''}" data-act="nwsort:${k}" aria-label="Nach ${t} sortieren">${t}${k === so.k ? `<i>${so.ab ? '↓' : '↑'}</i>` : ''}</button>`).join('')}</div></div><div class="nws scroll">${nwListe(c, g).map((x) => nwRow(c, x, so.k === 'room' ? x.room || 'Ohne Raum' : nwVia(d, x))).join('')}</div>${nwLogBtn}</div>`;
 }
 
 // Ansicht „Räume“: je Raum eine Karte, schwächster Empfang zuerst
@@ -5597,16 +5658,29 @@ const nwView = (c) => { const v = NW_VIEWS[c.cfg.network.view] ? c.cfg.network.v
 ACTIONS.nwview = (c, v) => { c.ui.nwView = { v, von: c.cfg.network.view }; c.update(true); };
 ACTIONS.nwsel = (c, id) => { c.ui.nwSel = id && id !== c.ui.nwSel ? id : null; c.update(true); };
 // Neu messen: die Verstärker am Strom einzeln abfragen lassen (wie „Neu abfragen“ in Home Assistant), Batteriegeräte bleiben in Ruhe
-ACTIONS.nwload = async (c) => {
+// Automatisch im Takt der Uhr, ab Mitternacht gezählt: bei 60 Minuten immer zur vollen Stunde, egal welche Seite offen ist.
+// Laufen mehrere Dashboards, fangen sie leicht versetzt an; wer sieht, dass schon gemessen wurde, lässt es
+function nwAuto(c) {
+  const o = c.cfg?.network;
+  if (!o?.auto || !c._hass || !c.cfg.pages.some((p) => p.id === 'network') || c.ui.nwBusy || c.ui.nwEdit || c._nwG) return;
+  const ms = clamp(Number(o.auto_minutes) || 60, 5, 1440) * 6e4, j = Date.now(), t0 = +dayStart(), takt = t0 + Math.floor((j - t0) / ms) * ms, d = c.data.nw;
+  c._nwWarte ??= Math.random() * 2e4;
+  if (c._nwTakt === takt || j - takt > 12e4 || j - takt < c._nwWarte || d?.loading) return; // verpasst: erst beim nächsten Mal wieder
+  if (!d || d.t < takt) { if (d) d.t = 0; c.load('nw', 300e3, () => nwFetch(c)); return; }
+  if (!d.v) return;
+  c._nwTakt = takt;
+  if (!(d.v.neu >= takt)) ACTIONS.nwload(c, 'auto');
+}
+ACTIONS.nwload = async (c, still) => {
   if (c.ui.nwBusy || !c.data.nw?.v) return;
   c.ui.nwBusy = true;
-  c.toast('Empfang wird neu gemessen', 4000);
+  if (!still) c.toast('Empfang wird neu gemessen', 4000);
   c.update(true);
   let fehler = 0;
   for (const n of c.data.nw.v.nodes.filter((x) => x.role === 'router')) await c._hass.callWS({ type: 'matter/interview_node', device_id: n.id }).catch(() => { fehler++; });
   c.ui.nwBusy = false;
   c.data.nw.t = 0;
-  if (fehler) c.toast(`${fehler} ${plural(fehler, 'Gerät hat', 'Geräte haben')} nicht geantwortet`, 3600);
+  if (fehler && !still) c.toast(`${fehler} ${plural(fehler, 'Gerät hat', 'Geräte haben')} nicht geantwortet`, 3600);
   c.update(true);
 };
 
@@ -6405,7 +6479,8 @@ const ED_SECTIONS = {
   network: { n: 'Netzwerk', g: (c) => { const q = c.network?.plan || 'vacuum', gr = (c.network?.view || 'plan') === 'plan' || c.network?.switch; return [['Anzeige', F.opt('network/view', 'Design', Object.entries(NW_VIEWS), 'plan'), F.sw('network/switch', 'Auf der Seite umschalten', false), F.opt('network/links', 'Verbindungen', [[undefined, 'Genutzte'], ['all', 'Alle']]), F.sw('network/names', 'Namen', true), F.sw('network/values', 'Empfang in dBm', true)],
     ...(gr ? [['Grundriss', F.opt('network/plan', 'Woher', [['vacuum', 'Saugroboter'], ['rooms', 'Selbst zeichnen'], ['image', 'Eigenes Bild']], 'vacuum'), ...(q === 'vacuum' ? [F.ent('network/map', 'Karte', 'image', { std: c.vacuum?.map })] : q === 'image' ? [F.text('network/image', 'Adresse des Bildes', '/local/grundriss.png')] : []), ...(q === 'rooms' ? [] : [F.opt('network/tint', 'Farben', [[undefined, 'Schlicht'], ['color', 'Wie im Bild']])])],
     ...(q === 'rooms' ? [['Räume', F.list('network/rooms', 'Raum', 'area', () => [['', edName, F.area()]], { auto: 'Aus deinen Räumen' })]] : [])] : []),
-    ['Empfang', F.num('network/good', 'Gut ab', -75, 1, -95, -40, ' dBm'), F.num('network/weak', 'Schwach unter', -85, 1, -100, -50, ' dBm'), F.text('network/gateway', 'Name der Zentrale', 'Zentrale')]]; } },
+    ['Empfang', F.num('network/good', 'Gut ab', -75, 1, -95, -40, ' dBm'), F.num('network/weak', 'Schwach unter', -85, 1, -100, -50, ' dBm'), F.text('network/gateway', 'Name der Zentrale', 'Zentrale')],
+    ['Messen', F.sw('network/auto', 'Automatisch neu messen', false, 'Im Takt der Uhr, bei 60 min zur vollen Stunde'), ...(c.network?.auto ? [F.num('network/auto_minutes', 'Alle', 60, 5, 5, 240, ' min')] : [])]]; } },
   other: { n: 'Sonstiges', g: () => [['', F.list('now', 'Kachel', ED_NOW, edDevice(true))]] },
   groupalarm: { n: 'Groupalarm', g: () => [['Einsatz', ...[['active', 'Alarm aktiv', 'binary'], ['keyword', 'Stichwort'], ['message', 'Meldung'], ['address', 'Adresse'], ['distance', 'Entfernung'], ['priority', 'Priorität'], ['time', 'Alarmzeit'], ['units', 'Einheiten'], ['location', 'Einsatzort', 'tracker']].map(([k, n, d]) => F.ent('groupalarm/' + k, n, d || 'sensor'))],
     ['Rückmeldung', ...[['accepted', 'Zusagen'], ['declined', 'Absagen'], ['open', 'Offen'], ['feedback', 'Meine Rückmeldung'], ['accept', 'Taste „Zusagen“', 'press'], ['decline', 'Taste „Absagen“', 'press'], ['available', 'Verfügbar', 'switch']].map(([k, n, d]) => F.ent('groupalarm/' + k, n, d || 'sensor'))], ['Mehr', F.ent('groupalarm/calendar', 'Termine', 'calendar'), F.num('groupalarm/map_zoom', 'Kartenzoom', 16, 1, 6, 18), F.text('groupalarm/map_tiles', 'Andere Karte', 'https://…/{z}/{x}/{y}.png'), F.text('groupalarm/map_credit', 'Quellenangabe', '© basemap.de / BKG')]] },
