@@ -344,6 +344,27 @@ des Roboters ab – dafür muss er in der Station stehen. Feineinstellungen, fal
     # calibration: { image: [893, 756], robot: [26100, 25543] }   # feste Einmessung statt der automatischen
 ```
 
+## Netzwerk
+
+Zeigt das Thread-Netz der Matter-Geräte: welches Gerät an welchem hängt und wie gut der Empfang ist. Die Seite ist aus,
+bis man sie unter Allgemein → Seiten einschaltet, und braucht einen Benutzer mit Verwalterrechten.
+
+```yaml
+network:
+  view: plan                               # plan (Grundriss), radar, tree (Baum) oder rooms (Räume)
+  switch: false                            # true: Design auch auf der Seite umschaltbar
+  links: all                               # alle Verbindungen; ohne Angabe nur die genutzten
+  plan: vacuum                             # Grundriss: vacuum (Karte des Saugroboters), rooms (selbst gezeichnet) oder image
+  map: image.roboter_karte                 # ohne Angabe die Karte aus vacuum
+  image: /local/grundriss.png              # bei plan: image
+  good: -75                                # ab diesem Empfang in dBm grün
+  weak: -85                                # darunter rot
+  gateway: Zentrale                        # Name des Thread-Routers am Netzwerk
+```
+
+Räume und Geräte werden mit „Anordnen“ auf der Seite verschoben. Die Werte sind der letzte Stand, den Home Assistant
+gelesen hat, die Uhrzeit steht rechts oben. Der runde Pfeil fragt die Geräte am Strom neu ab.
+
 ## Groupalarm
 
 Die Seite erscheint nur, wenn es den Abschnitt `groupalarm` gibt (Integration „Groupalarm Connect“).

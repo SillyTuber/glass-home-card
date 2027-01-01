@@ -76,11 +76,15 @@ const ED_SECTIONS = {
     ['Pflege', F.list('vacuum/maintenance', 'Teil', 'sensor', () => [['', edName, F.ent('entity', 'Restzeit', 'sensor'), F.num('max', 'Neu hält es', 100, 10, 10, 1000, ' h'), F.icon('brush')]])], ['Meldungen', F.list('vacuum/problems', 'Meldung', 'state', edProblem)]] },
   planer: { n: 'Planer', g: () => [['Kalender', F.list('calendars', 'Kalender', 'calendar', () => [['', edName, F.ent('entity', 'Kalender', 'calendar'), F.color(true)]]), F.num('planer/days', 'Tage in der Liste', 14, 1, 1, 90)],
     ['Einkaufsliste', F.ent('planer/todo', 'Liste', 'todo'), F.text('planer/todo_name', 'Name'), F.num('planer/todo_done', 'Zuletzt gekauft', 8, 1, 0, 30), F.text('planer/todo_done_name', 'Überschrift dazu', 'Zuletzt gekauft')]] },
+  network: { n: 'Netzwerk', g: (c) => { const q = c.network?.plan || 'vacuum', gr = (c.network?.view || 'plan') === 'plan' || c.network?.switch; return [['Anzeige', F.opt('network/view', 'Design', Object.entries(NW_VIEWS), 'plan'), F.sw('network/switch', 'Auf der Seite umschalten', false), F.opt('network/links', 'Verbindungen', [[undefined, 'Genutzte'], ['all', 'Alle']]), F.sw('network/names', 'Namen', true), F.sw('network/values', 'Empfang in dBm', true)],
+    ...(gr ? [['Grundriss', F.opt('network/plan', 'Woher', [['vacuum', 'Saugroboter'], ['rooms', 'Selbst zeichnen'], ['image', 'Eigenes Bild']], 'vacuum'), ...(q === 'vacuum' ? [F.ent('network/map', 'Karte', 'image', { std: c.vacuum?.map })] : q === 'image' ? [F.text('network/image', 'Adresse des Bildes', '/local/grundriss.png')] : []), ...(q === 'rooms' ? [] : [F.opt('network/tint', 'Farben', [[undefined, 'Schlicht'], ['color', 'Wie im Bild']])])],
+    ...(q === 'rooms' ? [['Räume', F.list('network/rooms', 'Raum', 'area', () => [['', edName, F.area()]], { auto: 'Aus deinen Räumen' })]] : [])] : []),
+    ['Empfang', F.num('network/good', 'Gut ab', -75, 1, -95, -40, ' dBm'), F.num('network/weak', 'Schwach unter', -85, 1, -100, -50, ' dBm'), F.text('network/gateway', 'Name der Zentrale', 'Zentrale')]]; } },
   other: { n: 'Sonstiges', g: () => [['', F.list('now', 'Kachel', ED_NOW, edDevice(true))]] },
   groupalarm: { n: 'Groupalarm', g: () => [['Einsatz', ...[['active', 'Alarm aktiv', 'binary'], ['keyword', 'Stichwort'], ['message', 'Meldung'], ['address', 'Adresse'], ['distance', 'Entfernung'], ['priority', 'Priorität'], ['time', 'Alarmzeit'], ['units', 'Einheiten'], ['location', 'Einsatzort', 'tracker']].map(([k, n, d]) => F.ent('groupalarm/' + k, n, d || 'sensor'))],
     ['Rückmeldung', ...[['accepted', 'Zusagen'], ['declined', 'Absagen'], ['open', 'Offen'], ['feedback', 'Meine Rückmeldung'], ['accept', 'Taste „Zusagen“', 'press'], ['decline', 'Taste „Absagen“', 'press'], ['available', 'Verfügbar', 'switch']].map(([k, n, d]) => F.ent('groupalarm/' + k, n, d || 'sensor'))], ['Mehr', F.ent('groupalarm/calendar', 'Termine', 'calendar'), F.num('groupalarm/map_zoom', 'Kartenzoom', 16, 1, 6, 18), F.text('groupalarm/map_tiles', 'Andere Karte', 'https://…/{z}/{x}/{y}.png'), F.text('groupalarm/map_credit', 'Quellenangabe', '© basemap.de / BKG')]] },
 };
-const ED_KEYS = ['pages', 'default_page', 'weather', 'demo', 'ambient', 'alerts', 'people', 'weather_tile', 'calendar_tile', 'scenes', 'security', 'rooms', 'climate', 'covers', 'cameras', 'vacuum', 'calendars', 'planer', 'now', 'groupalarm', 'energy', 'kiosk', 'auto_reload', 'scaling'];
+const ED_KEYS = ['pages', 'default_page', 'weather', 'demo', 'ambient', 'alerts', 'people', 'weather_tile', 'calendar_tile', 'scenes', 'security', 'rooms', 'climate', 'covers', 'cameras', 'vacuum', 'calendars', 'planer', 'network', 'now', 'groupalarm', 'energy', 'kiosk', 'auto_reload', 'scaling'];
 const edNorm = (config) => { const c = structuredClone(config); for (const k of ['covers', 'cameras']) if (Array.isArray(c[k])) c[k] = { items: c[k] }; return c; };
 // gleicher Inhalt, egal in welcher Reihenfolge die Felder stehen
 const ED_BINS = 'energy/bins/types';
@@ -154,8 +158,10 @@ function edSetup(h) {
   if (cals.length) c.calendars = cals;
   if (todo) c.planer = { todo };
   if (robot) { const map = edSibling(h, robot, 'image'), battery = edSibling(h, robot, 'battery'); c.vacuum = { entity: robot, ...(map ? { map } : {}), ...(battery ? { battery } : {}) }; }
+  if (robot === undefined) c.network = { plan: 'rooms' };
+  const matter = nwDevs({ _hass: h }).length > 0;
   const no = { climate: !c.rooms.some((r) => r.climate), covers: !covers.length, cameras: !cams.length, vacuum: !robot, planer: !weather && !cals.length && !todo };
-  if (Object.values(no).some(Boolean)) c.pages = pageList({}).map((p) => (no[p.id] ? { ...p, hidden: true } : Object.keys(p).length === 1 ? p.id : p));
+  if (matter || Object.values(no).some(Boolean)) c.pages = [...pageList({}), ...(matter ? [{ id: 'network' }] : [])].map((p) => (no[p.id] ? { ...p, hidden: true } : Object.keys(p).length === 1 ? p.id : p));
   return c;
 }
 
@@ -286,6 +292,7 @@ class GlassHomeEditor extends HTMLElement {
     this._change((c) => edSet(c, 'climate/cards', arr(c.rooms).filter((r) => r.climate).map(({ name, climate, temperature, humidity, co2, valve, windows }) => JSON.parse(JSON.stringify({ name, climate, temperature, humidity, co2, valve, windows })))));
     this._draw();
   }
+  _nwown() { const r = nwRooms({ ui: {}, _hass: this._h, cfg: { network: {}, rooms: arr(this._c.rooms) } }); this._set('network/rooms', r.map((x) => JSON.parse(JSON.stringify(x)))); }
   _pick(k) { Object.assign(this._v, { pick: k, q: '', sym: null }); this._draw(); this._e.querySelector('[data-t=q]')?.focus(); }
   _add(k) { const f = this._field(k); if (f.add === 'leer') this._new(k, f.neu?.() || {}); else this._pick(k); }
   _new(k, o) { this._change((c) => { this._rw(c, k).push(o); }); const i = arr(this._get(this._abs(k))).length - 1; this._open(k, i); this._e.querySelector('[data-t]')?.focus(); }
@@ -306,7 +313,7 @@ class GlassHomeEditor extends HTMLElement {
   _area(area) {
     const k = this._v.pick;
     if (this._field(k).t === 'area') { this._v.pick = null; this._set(k, area || undefined); return; }
-    const o = this._h?.areas?.[area] ? edFromArea(this._h, area, k === 'rooms') : { name: '' };
+    const o = k === 'network/rooms' ? { name: this._h?.areas?.[area]?.name || '', ...(area ? { area } : {}), x: 38, y: 38, w: 24, h: 24 } : this._h?.areas?.[area] ? edFromArea(this._h, area, k === 'rooms') : { name: '' };
     this._new(k, o);
   }
   _type(el) {
@@ -351,6 +358,7 @@ class GlassHomeEditor extends HTMLElement {
   _switch(a, on, n) { return `<button class="sw${on ? ' on' : ''}" data-a="${a}" role="switch" aria-checked="${!!on}" aria-label="${esc(n)}"></button>`; }
   _r_ent(f, id) {
     if (f.k === 'climate' && !id) id = this._get(this._abs('entity'));
+    if (!id) id = f.std;
     return `<div class="row"><button class="nt${id ? '' : ' leer'}" data-a="pick|${f.k}"><b>${f.n}</b><span>${id ? esc(this._who(id)) : 'Auswählen'}</span></button><button class="ib sm" data-a="pick|${f.k}" aria-label="${esc(f.n)} auswählen">${ic('right')}</button></div>`;
   }
   _r_area(f, id) {
@@ -392,6 +400,7 @@ class GlassHomeEditor extends HTMLElement {
       const id = o.entity || o.climate; return id ? (this._st(id) ? (o.name || o.text ? this._label(id) : '') : this._who(id)) : o.time || (o.from ? `${o.from} – ${o.to || ''}` : '');
     }, zeit = (s) => String(s).replace('sunrise', 'Sonnenaufgang').replace('sunset', 'Sonnenuntergang');
     if (f.own && !l.length) return `<div class="row"><div class="nt"><b>Wie unter „Räume“</b><span>Alle Räume mit Thermostat</span></div></div><div class="row"><button class="add" style="padding:0" data-a="own">Eigene Liste anlegen</button></div>`;
+    if (f.auto && !l.length) return `<div class="row"><div class="nt"><b>${f.auto}</b><span>Ziehen auf der Seite Netzwerk mit „Anordnen“</span></div></div><div class="row"><button class="add" style="padding:0" data-a="nwown">Eigene Liste anlegen</button></div>`;
     return `${l.map((x, i) => { const o = ent(x), s = sub(o); return `<div class="row">${f.bild ? `<span class="sym k bl">${f.bild(o)}</span>` : o.icon || f.std ? `<span class="sym k">${ic(o.icon || f.std)}</span>` : ''}<button class="nt" data-a="open|${f.k}|${i}"><b>${esc(this._title(o))}</b>${s ? `<span>${esc(zeit(s))}</span>` : ''}</button>${this._arrows(`move|${f.k}`, i, l.length)}<button class="ib sm" data-a="open|${f.k}|${i}" aria-label="Bearbeiten">${ic('right')}</button></div>`; }).join('')}<div class="row"><button class="add" style="padding:0" data-a="add|${f.k}">${ic('plus')}${f.n} hinzufügen</button></div>`;
   }
   _picker() {

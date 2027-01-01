@@ -1,7 +1,7 @@
-/* Glass Home build:f7245f2262 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
+/* Glass Home build:d41b7f9ffe – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
 (() => {
 'use strict';
-const BUILD = 'f7245f2262';
+const BUILD = 'd41b7f9ffe';
 /*
  * Glass Home – Tablet-Dashboard für Home Assistant
  * Eine einzelne Karte (custom:glass-home-card) mit sieben Seiten im Glas-Look.
@@ -20,6 +20,8 @@ const ICONS = {
   blinds: 'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM4 8h16M4 12.5h16',
   camera: 'M14.5 4.5h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5zM12 10a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 0 0 12 10z',
   vacuum: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  mesh: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM5 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6.5 6.4l3.6 3.8M17.5 6.4l-3.6 3.8M6.5 17.6l3.6-3.8M17.5 17.6l-3.6-3.8',
+  refresh: 'M20 11a8 8 0 0 0-14.3-4L3.5 9.5M3.5 4.5v5h5M4 13a8 8 0 0 0 14.3 4l2.2-2.5M20.5 19.5v-5h-5',
   grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   siren: 'M4 20.5h16M6.5 20.5v-7a5.5 5.5 0 0 1 11 0v7zM12 2.5v2.5M4.3 5.3l1.7 1.7M19.7 5.3 18 7M1.5 12.5h2M20.5 12.5h2',
   bolt: 'M13 2 4.5 13.5H12L11 22l8.5-11.5H12z',
@@ -991,6 +993,59 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .nvm button .ic{font-size:25px}
 .dark .nvm button{background:rgba(255,255,255,.09)}.dark .nvm button.cur{background:rgba(255,255,255,.22)}
 .nvc{padding:8px 0 4px;contain:inline-size}
+/* ---------- Netzwerk */
+.page-network{display:grid;grid-template-columns:1fr 340px;gap:16px;padding-bottom:4px}
+.nwm{border-radius:26px;padding:12px 16px 14px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.nwc{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.seg.nwv{position:absolute;left:50%;top:20px;width:440px;transform:translateX(-50%)}
+.nwa{margin-left:auto;display:flex;gap:8px}.nwa .zb{margin:0}.nwa .ri{width:36px;padding:0;justify-content:center}.nwa .na{opacity:.4;pointer-events:none}
+.nwg i{width:10px;height:10px;border-radius:50%;margin-left:8px}.nwg i:first-child{margin-left:2px}.nwg u{width:22px;border-top:2px dashed #c3cfe6;margin-left:8px}
+.nwp{position:relative;flex:1;min-height:0;margin-top:6px}
+.nwi{position:absolute;left:0;top:0;width:100%;height:100%}
+.nwi img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.nwi img.pl{filter:grayscale(1) brightness(1.35) contrast(.7);opacity:.42}.dark .nwi img.pl{opacity:.26}
+.nwx{flex:1;height:100%;display:grid;place-items:center;font-size:16px;text-align:center}
+.nwl{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.nwl .gu{stroke-width:2;stroke-dasharray:2 7}.nwl .nl{stroke-width:1.5;opacity:.3}.nwl .nl.an{opacity:.75}.nwl .aus{opacity:.1}
+.nwn{position:absolute;width:0;height:0;border:0;background:none;padding:0;color:#fff;transition:opacity .25s;z-index:1}
+.nwn i{position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#20345f;border:3px solid var(--q);box-shadow:0 4px 12px rgba(10,20,50,.4)}
+.nwn i .ic{font-size:19px}.nwn.router i{width:46px;height:46px;left:-23px;top:-23px}.nwn.router i .ic{font-size:22px}
+.nwn.br i{width:58px;height:58px;left:-29px;top:-29px;background:#3f7fd6;border-color:#fff}.nwn.br i .ic{font-size:28px}
+.nwn span{position:absolute;top:24px;left:0;transform:translateX(-50%);width:max-content;max-width:132px;text-align:center;font-size:13px;font-weight:500;line-height:17px;padding:2px 8px 3px;border-radius:10px;background:rgba(18,30,62,.82)}
+.nwn.router span{top:27px}.nwn.br span{top:33px}
+.nwn em{font-style:normal;font-weight:600;color:var(--q);white-space:nowrap}.nwn em::before{content:' '}
+.nwn.off i{background:#4a5468;border-style:dashed}.nwn.aus{opacity:.22}.nwn.sel{z-index:3}.nwn.sel i{box-shadow:0 0 0 5px rgba(255,255,255,.35)}
+.zb.dreh .ic{animation:spin 1.2s linear infinite}
+#stage:not(.dark) .nwm,#stage:not(.dark) .nwt{background:linear-gradient(158deg,rgba(33,58,118,.8),rgba(44,74,142,.72))}
+#stage:not(.dark) .nwi img.pl{opacity:.34}
+.nwi.vacuum .nwn span,.nwi.rooms .nwn span,.nwi.image .nwn span{max-width:116px}
+.nwp.ed{touch-action:none;border-radius:16px;background-image:radial-gradient(rgba(255,255,255,.2) 1px,transparent 1.5px);background-size:22px 22px}
+.nwp.ed .nwn{cursor:grab}.nwp.ed .nwl{opacity:.35}.nwn.frei i{animation:nwf 1.4s ease-in-out infinite alternate}
+@keyframes nwf{to{box-shadow:0 0 0 7px rgba(255,255,255,.3)}}
+.nwr{position:absolute;border:2px solid rgba(255,255,255,.42);background:rgba(255,255,255,.07);border-radius:6px}
+.nwr b{position:absolute;left:10px;top:6px;font-size:13px;font-weight:500;opacity:.85;white-space:nowrap}
+.nwr.ed{cursor:move;border-color:#fff;background:rgba(255,255,255,.13)}
+.nwr u{position:absolute;right:-13px;bottom:-13px;width:34px;height:34px;cursor:nwse-resize;z-index:2}.nwr u::after{content:'';position:absolute;inset:9px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.nwt{flex:1;min-height:0;border-radius:22px;padding:14px 14px 10px;display:flex;flex-direction:column}
+.nws{min-height:0;flex:1}.nws .cap{margin-top:8px}
+.nwf{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 12px;text-align:center}
+.nwf b{display:block;font-size:27px;font-weight:400;line-height:1.2}.nwf span{font-size:12.5px;opacity:.9}.nwf .poor b{color:#ffb09e}
+.nwz{width:100%;border:0;background:none;display:flex;align-items:center;gap:11px;text-align:left;padding:6px 4px;min-height:54px;border-radius:14px;color:#fff}
+.nwz:active{background:rgba(255,255,255,.1)}.nwz .ni{width:36px;height:36px;border-radius:11px}.nwz .ni .ic{font-size:19px}
+.nwz .nt b{font-size:15px;font-weight:500}.nwz .nt span{font-size:12.5px;white-space:nowrap}.nwz strong{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}.nwz.off{opacity:.6}
+.nwb{display:flex;align-items:flex-end;gap:3px;height:16px;flex:none}.nwb s{width:4px;height:6px;border-radius:2px;background:rgba(255,255,255,.22)}.nwb s:nth-child(2){height:11px}.nwb s:nth-child(3){height:16px}.nwb s.on{background:var(--q)}
+.nwh{display:flex;align-items:center;gap:12px}
+.nwk{margin:12px 0 2px;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.1);border-left:5px solid var(--q)}
+.nwk b{display:block;font-size:26px;font-weight:400;line-height:1.2}.nwk small{font-size:14px;margin-left:5px}.nwk span{font-size:14px}
+.nwl path{fill:none;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round;transition:opacity .25s}
+.nwo{position:absolute;left:calc(50% - var(--r)*1%);top:calc((var(--m) - var(--h))*1%);width:calc(var(--r)*2%);height:calc(var(--h)*2%);border-radius:50%;border:1.5px solid color-mix(in srgb,var(--q) 55%,transparent);background:color-mix(in srgb,var(--q) 7%,transparent)}
+.baum .nwn span{top:-10px;left:28px;transform:none;max-width:none;white-space:nowrap;background:none;font-size:14.5px;line-height:20px;padding:0 6px}.baum .nwn.voll span{background:#22335c}.baum .nwn.br span{top:33px;left:0;transform:translateX(-50%)}
+.baum .nwn i{width:36px;height:36px;left:-18px;top:-18px}.baum .nwn.br i{width:58px;height:58px;left:-29px;top:-29px}.baum .nwn i .ic{font-size:18px}.baum .nwn.br i .ic{font-size:28px}
+.radar .nwn i{width:34px;height:34px;left:-17px;top:-17px}.radar .nwn i .ic{font-size:17px}.radar .nwn.br i{width:48px;height:48px;left:-24px;top:-24px}.radar .nwn.br i .ic{font-size:24px}
+.radar .nwn span{top:19px;max-width:116px;font-size:12.5px;line-height:15px;padding:2px 7px 3px}.radar .nwn.br span{top:26px}
+.nwrc{flex:1;min-height:0;margin-top:8px;columns:3;column-gap:12px}
+.nwq .nt b,.nwq .nt span{white-space:normal}.nwq .nt b{line-height:1.2}
+.nwq{break-inside:avoid;background:rgba(255,255,255,.08);border-radius:18px;padding:10px 10px 6px;margin-bottom:12px}
 `;
 
 // ---------------------------------------------------------------- Helfer
@@ -1008,6 +1063,7 @@ const PAGE_META = {
   cameras: { name: 'Kameras', icon: 'camera' },
   vacuum: { name: 'Saugroboter', icon: 'vacuum' },
   groupalarm: { name: 'Groupalarm', icon: 'siren' },
+  network: { name: 'Netzwerk', icon: 'mesh' },
   other: { name: 'Sonstiges', icon: 'grid' },
   settings: { name: 'Einstellungen', icon: 'gear', iconOnly: true },
 };
@@ -1081,7 +1137,7 @@ function collectEntities(o, out = new Set()) {
 // die Seite mit Übersicht und Räumen gibt es nur, wenn „home“ in pages steht
 function pageList(raw) {
   const own = arr(raw.pages).map((p) => (typeof p === 'string' ? { id: p } : p)).filter((p) => p && PAGE_META[p.id] && p.id !== 'settings');
-  return own.length ? own : [{ id: 'energy', name: PAGE_META.home.name, icon: PAGE_META.home.icon }, ...Object.keys(PAGE_META).filter((p) => !['home', 'energy', 'settings'].includes(p)).map((id) => ({ id }))];
+  return own.length ? own : [{ id: 'energy', name: PAGE_META.home.name, icon: PAGE_META.home.icon }, ...Object.keys(PAGE_META).filter((p) => !['home', 'energy', 'network', 'settings'].includes(p)).map((id) => ({ id }))];
 }
 // Bereiche der Einstellungen verschwinden mit ihrer Seite; „Allgemein“ und „Räume“ gehören zu keiner einzelnen
 const pageShown = (raw, id) => (id === 'bins' ? pageShown(raw, 'energy') : !PAGE_META[id]) || pageList(raw).some((p) => p.id === id && !p.hidden);
@@ -1106,6 +1162,7 @@ function normalize(raw) {
   c.cameras = { refresh: 10, ...cam, items: arr(cam.items).map(ent) };
   const v = raw.vacuum || {};
   c.vacuum = { ...v, rooms: arr(v.rooms), presets: arr(v.presets), modes: arr(v.modes), maintenance: arr(v.maintenance).map(ent) };
+  c.network = { view: 'plan', plan: 'vacuum', good: -75, weak: -85, ...(raw.network || {}) };
   c.planer = { days: 14, ...(raw.planer || {}) };
   c.groupalarm = raw.groupalarm ? { jump: true, show_minutes: 5, ...raw.groupalarm, light: raw.groupalarm.light === false ? null : ent(raw.groupalarm.light) } : null;
   // Das Zahnrad (Einstellungen) steht immer ganz rechts in der Leiste – ausblenden mit settings: false
@@ -1982,7 +2039,7 @@ class GlassHomeCard extends HTMLElement {
     if (id === this._page || this._going || !PAGES[id] || !this.cfg.pages.some((p) => p.id === id)) return;
     this._going = true;
     this.ui.room = null;
-    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null });
+    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null, nwEdit: null, nwSel: null });
     if (!this._lastAct) this._lastAct = Date.now();
     this._phase = 'leave';
     this.ui.navMore = false;
@@ -2025,6 +2082,8 @@ class GlassHomeCard extends HTMLElement {
     const zi = zw?.querySelector('.mapi');
     if (zi) this._drag = { zone: true, x: e.clientX, y: e.clientY, el: zw, a: this._frac(zi, e), on: false };
     if (e.target.closest?.('.gmt')) this._drag = { map: true, x: e.clientX, y: e.clientY, el: e.target.closest('.gmt'), on: false };
+    const nw = nwGrab(this, e);
+    if (nw) this._drag = nw;
     const hold = e.target.closest?.('[data-hold]');
     if (hold) {
       this._holdT = setTimeout(() => {
@@ -2046,6 +2105,12 @@ class GlassHomeCard extends HTMLElement {
       if (!d.on) { d.on = true; try { d.el.setPointerCapture(e.pointerId); } catch (_) { /* egal */ } }
       gaPan(this, (e.clientX - d.x) / this._scale, (e.clientY - d.y) / this._scale);
       d.x = e.clientX; d.y = e.clientY;
+      return;
+    }
+    if (d.nw) {
+      if (!d.on && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return;
+      if (!d.on) { d.on = true; try { d.el.setPointerCapture(e.pointerId); } catch (_) { /* egal */ } }
+      nwDrag(this, d, e);
       return;
     }
     if (d.zone) {
@@ -2081,6 +2146,7 @@ class GlassHomeCard extends HTMLElement {
     const d = this._drag;
     this._drag = null;
     if (d?.map) return;
+    if (d?.nw) { if (d.on) nwDrop(this, d, cancel); return; }
     if (d?.on && d.zone) {
       this._held = true;
       setTimeout(() => { this._held = false; }, 60);
@@ -2737,7 +2803,7 @@ let edKeep = null; // { j: Stand, undo, v: Ansicht, t: letzte Änderung, in: let
 // Die Energie-Seite heißt hier „Startseite“, solange sie es ist
 function setTabs(c) {
   const e = c.editable(), has = (id) => c.cfg.pages.some((p) => p.id === id), en = has('energy') ? [['energy', c._homeId() === 'energy' ? 'Startseite' : 'Energie']] : [];
-  return [['general', 'Allgemein'], ...en, ...(has('energy') ? [['bins', ED_SECTIONS.bins.n]] : []), ...(has('home') ? [['home', 'Übersicht']] : []), ...['rooms', 'climate', 'covers', 'cameras', 'vacuum', 'planer', 'other'].filter((k) => pageShown(e, k)).map((k) => [k, ED_SECTIONS[k].n]), ...(c.cfg.groupalarm && pageShown(e, 'groupalarm') ? [['groupalarm', 'Groupalarm']] : [])];
+  return [['general', 'Allgemein'], ...en, ...(has('energy') ? [['bins', ED_SECTIONS.bins.n]] : []), ...(has('home') ? [['home', 'Übersicht']] : []), ...['rooms', 'climate', 'covers', 'cameras', 'vacuum', 'planer', 'network', 'other'].filter((k) => pageShown(e, k)).map((k) => [k, ED_SECTIONS[k].n]), ...(c.cfg.groupalarm && pageShown(e, 'groupalarm') ? [['groupalarm', 'Groupalarm']] : [])];
 }
 ACTIONS.settab = (c, t) => { c.ui.setTab = t; c.update(true); c._main.scrollTop = 0; };
 
@@ -4992,6 +5058,342 @@ ACTIONS.netauf = (c, i) => { c.ui.netPop = Number(i); c.update(true); };
 ACTIONS.netspan = (c, s) => { c.ui.netSpan = s; c.update(true); };
 ACTIONS.netzu = (c) => { c.ui.netPop = null; c.update(true); };
 
+// ---------------------------------------------------------------- Seite: Netzwerk
+// Thread-Netz aus der Matter-Integration (nur lesen): wer hängt an wem und wie gut ist der Empfang.
+// Wie die Tabellen zu lesen sind, hat die Mesh Network Card gezeigt (github.com/gekoul/mesh-network-card, MIT-Lizenz).
+// network: { view: plan | radar | tree | rooms, switch: true, plan: vacuum | rooms | image, map, image, rooms: [{ name, area, x, y, w, h }], pos: { vacuum: { Gerät: [x, y] } }, … }
+const NW_VIEWS = { plan: 'Grundriss', radar: 'Radar', tree: 'Baum', rooms: 'Räume' };
+const NW_COL = { good: '#7fe0a8', fair: '#f8c754', poor: '#ff8a70', none: '#c3cfe6' };
+const NW_TXT = { good: 'Gut', fair: 'Mittel', poor: 'Schwach', none: 'Kein Messwert' };
+const NW_TYPES = { 769: 'thermometer', 770: 'thermometer', 775: 'drop', 256: 'bulb', 257: 'bulb', 268: 'bulb', 269: 'bulb', 266: 'plug', 267: 'plug', 21: 'door', 263: 'walk', 514: 'blinds', 10: 'lock' };
+const NW_COST = { 3: 1, 2: 2, 1: 4 }; // Linkqualität → Wegkosten, wie OpenThread rechnet
+const NW_BR = 'br';
+
+const nwDevs = (c) => Object.values(c._hass.devices || {}).filter((d) => arr(d.identifiers).some((i) => i?.[0] === 'matter'));
+const nwKey = (hex) => { try { return Number(BigInt('0x' + hex)); } catch (e) { return NaN; } }; // gleich gerundet wie die Zahlen in den Tabellen
+
+// Eigene Thread-Adresse eines Geräts; ohne sie hängt es nicht am Thread-Netz
+function nwAddr(a) {
+  const i = arr(a['0/51/0']).find((x) => Number(x?.['7']) === 4);
+  try { const b = atob(i['4']); return b.length === 8 ? [...b].map((x) => x.charCodeAt(0).toString(16).padStart(2, '0')).join('') : null; } catch (e) { return null; }
+}
+
+async function nwFetch(c) {
+  const h = c._hass, devs = nwDevs(c);
+  if (!devs.length) return { nodes: [], links: [] };
+  const entry = arr(await h.callWS({ type: 'config_entries/get', domain: 'matter' }))[0]?.entry_id;
+  // aus der Antwort zählen nur Adresse und Kanal, die Zugangsdaten des Netzes bleiben liegen
+  const brs = await h.callWS({ type: 'otbr/info' }).then((r) => Object.values(r || {}).map((b) => ({ ext: String(b.extended_address || '').toLowerCase(), channel: b.channel })).filter((b) => b.ext), () => []);
+  const raw = [], todo = [...devs];
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let d; (d = todo.shift());) {
+      const r = await h.callApi('GET', `diagnostics/config_entry/${entry}/device/${d.id}`).catch(() => null), n = r?.data?.node ?? r?.data?.data?.node;
+      if (n) raw.push({ id: d.id, a: n.attributes || {}, ok: n.available !== false, t: Date.parse(n.last_interview) || null });
+    }
+  }));
+  if (!raw.length) throw new Error('keine Gerätedaten');
+  raw.sort((a, b) => devs.findIndex((d) => d.id === a.id) - devs.findIndex((d) => d.id === b.id)); // feste Reihenfolge, sonst springt das Bild
+  return nwModel(raw, brs);
+}
+
+function nwModel(raw, brs) {
+  const nodes = [], at = new Map(), links = new Map();
+  if (brs.length) { nodes.push({ id: NW_BR, role: 'br' }); for (const b of brs) at.set(nwKey(b.ext), NW_BR); }
+  for (const r of raw) {
+    const ext = nwAddr(r.a);
+    if (!ext) continue;
+    const types = Object.keys(r.a).filter((k) => /^\d+\/29\/0$/.test(k)).flatMap((k) => arr(r.a[k]).map((t) => Number(t?.['0'])));
+    nodes.push({ id: r.id, role: [5, 6].includes(Number(r.a['0/53/1'])) ? 'router' : 'end', ok: r.ok, icon: NW_TYPES[types.find((t) => NW_TYPES[t])], nb: arr(r.a['0/53/7']), rt: arr(r.a['0/53/8']), tab: Array.isArray(r.a['0/53/7']) });
+    at.set(nwKey(ext), r.id);
+  }
+  const N = new Map(nodes.map((n) => [n.id, n]));
+  let fremd = false; // ein Verstärker, der nicht in Matter ist: dann lässt sich nicht schließen, wo der Rest hängt
+  for (const n of nodes) for (const b of arr(n.nb)) {
+    const o = at.get(Number(b['0'])), rssi = b['6'] ?? b['7'];
+    if (!o) { if (!b['13'] && !(Number(b['2']) & 1023)) fremd = true; continue; }
+    if (o === n.id) continue;
+    const t = N.get(o), k = [n.id, o].sort().join('|'), l = links.get(k) || { a: n.id, b: o, v: [] };
+    if (isNum(rssi)) l.v.push(Number(rssi));
+    links.set(k, l);
+    if (t.rid === undefined && !b['13']) t.rid = Number(b['2']) >> 10;
+    if (b['13']) { t.up = n.id; t.role = 'end'; }
+  }
+  for (const l of links.values()) l.rssi = l.v.length ? Math.round(l.v.reduce((s, x) => s + x, 0) / l.v.length) : null;
+  const link = (a, b) => links.get([a, b].sort().join('|'));
+  // Weg der Verstärker zur Zentrale: direkt oder über den nächsten Nachbarn, je nachdem was weniger kostet
+  const br = N.get(NW_BR), byRid = new Map(nodes.filter((n) => n.rid !== undefined).map((n) => [n.rid, n.id])), cost = (e) => NW_COST[Math.min(...[Number(e?.['5']), Number(e?.['6'])].filter((x) => x > 0))] ?? Infinity;
+  for (const n of nodes) {
+    if (n.role !== 'router' || br?.rid === undefined) continue;
+    const e = n.rt.find((x) => Number(x['2']) === br.rid), hop = Number(e?.['3']), he = n.rt.find((x) => Number(x['2']) === hop && x['9']);
+    const direkt = e?.['9'] ? cost(e) : Infinity, um = byRid.has(hop) && byRid.get(hop) !== n.id ? cost(he) + Number(e['4'] || 0) : Infinity;
+    if (Math.min(direkt, um) < Infinity) n.up = direkt <= um ? NW_BR : byRid.get(hop);
+  }
+  // Die Zentrale verrät nicht, wer an ihr hängt. Wer an keinem Verstärker gemeldet ist, kann dann nur dort sein
+  const alle = br && !fremd && nodes.every((n) => n.role !== 'router' || n.tab);
+  for (const n of nodes) if (n.role === 'end' && !n.up && alle) { n.up = NW_BR; n.guess = true; }
+  for (const n of nodes) { n.rssi = n.up ? link(n.id, n.up)?.rssi ?? null : null; delete n.nb; delete n.rt; }
+  return { nodes, links: [...links.values()].map(({ a, b, rssi }) => ({ a, b, rssi })), channel: brs[0]?.channel ?? raw.map((r) => r.a['0/53/0']).find(isNum),
+    // Home Assistant liest die Tabellen nur beim Abfragen eines Geräts: der älteste Stand zählt
+    stand: Math.min(...raw.filter((r) => r.t && N.get(r.id)?.role === 'router').map((r) => r.t)) };
+}
+
+// ---------- Aufbereitung für die Anzeige
+const nwQ = (c, rssi) => (rssi === null || rssi === undefined ? 'none' : rssi >= Number(c.cfg.network.good) ? 'good' : rssi >= Number(c.cfg.network.weak) ? 'fair' : 'poor');
+const nwDb = (v) => (v === null || v === undefined ? '–' : `−${Math.abs(v)}`);
+const nwEnts = (c, id) => Object.values(c._hass.entities || {}).filter((e) => e.device_id === id).map((e) => e.entity_id);
+
+function nwData(c) {
+  const d = c.load('nw', 300e3, () => nwFetch(c));
+  if (!d) return null;
+  const lights = c.allLights();
+  const nodes = d.nodes.map((n) => {
+    if (n.id === NW_BR) return { ...n, name: c.cfg.network.gateway || 'Zentrale', short: c.cfg.network.gateway || 'Zentrale', icon: 'globe', ok: true, room: '' };
+    const dv = c._hass.devices?.[n.id] || {}, name = dv.name_by_user || dv.name || 'Gerät', room = c._hass.areas?.[dv.area_id]?.name || '';
+    const ids = nwEnts(c, n.id), st = ids.map((i) => c._hass.states[i]).filter(Boolean), licht = lights.find((l) => ids.includes(l.entity));
+    // der Raum steht schon im Grundriss, im Namen ist er doppelt
+    const kurz = name.split(/\s+/).filter((w) => !/^(EG|OG|UG|KG|DG)$/.test(w) && !nwGleich(w, room)).join(' ');
+    return { ...n, name, short: kurz || name, room, area: dv.area_id, icon: licht ? licht.icon || 'lamp' : n.icon || 'plug', ok: n.ok && !(st.length && st.every((s) => s.state === 'unavailable')) };
+  });
+  return { ...d, nodes, by: new Map(nodes.map((n) => [n.id, n])) };
+}
+
+// ---------- Lage der Geräte. Alle Angaben in Prozent der Zeichenfläche (beim Saugroboter: des Kartenbilds)
+const nwSrc = (c) => (c.cfg.network.plan === 'vacuum' && !nwMap(c) ? 'rooms' : c.cfg.network.plan);
+const nwMap = (c) => c.cfg.network.map || c.cfg.vacuum.map;
+const nwGleich = (a, b) => !!a && !!b && a.toLowerCase().slice(0, 3) === b.toLowerCase().slice(0, 3) && (a.toLowerCase().startsWith(b.toLowerCase()) || b.toLowerCase().startsWith(a.toLowerCase())); // „Bad“ = „Badezimmer“
+
+function nwRooms(c) {
+  const own = c.ui.nwEdit?.rooms || arr(c.cfg.network.rooms);
+  const l = own.length ? own : c.cfg.rooms.map((r) => ({ name: r.name, area: roomArea(c, r) }));
+  const k = Math.max(1, Math.ceil(Math.sqrt(l.length * 1.2))), z = Math.max(1, Math.ceil(l.length / k)), W = 92 / k, H = 90 / z;
+  return l.map((r, i) => ({ ...r, ...(isNum(r.x) && isNum(r.w) ? {} : { x: 4 + (i % k) * W, y: 5 + Math.floor(i / k) * H, w: W, h: H }) }));
+}
+
+function nwPos(c, nodes) {
+  const src = nwSrc(c), own = c.ui.nwEdit?.pos || c.cfg.network.pos?.[src] || {}, out = new Map(), frei = [], je = new Map();
+  const rooms = src !== 'vacuum' ? nwRooms(c).map((r) => ({ ...r, cx: r.x + r.w / 2, cy: r.y + r.h / 2, dx: r.w / 4.4, dy: r.h / 4.6 }))
+    : c.cfg.vacuum.rooms.filter((r) => isNum(r.x) && isNum(r.y)).map((r) => ({ name: r.name, cx: Number(r.x), cy: Number(r.y), dx: 5.8, dy: 4 }));
+  for (const n of nodes) {
+    if (Array.isArray(own[n.id])) { out.set(n.id, { x: own[n.id][0], y: own[n.id][1] }); continue; }
+    const r = rooms.find((x) => x.area && x.area === n.area) || rooms.find((x) => nwGleich(x.name, n.room));
+    if (r) je.set(r, [...(je.get(r) || []), n.id]); else frei.push(n.id);
+  }
+  for (const [r, ids] of je) ids.forEach((id, i) => {
+    const sp = ids.length > 2 ? 2 : 1, ze = Math.ceil(ids.length / sp), q = Math.floor(i / sp), allein = sp === 2 && i === ids.length - 1 && ids.length % 2;
+    out.set(id, { x: r.cx + (sp === 1 || allein ? 0 : i % 2 ? r.dx : -r.dx), y: r.cy + (ze === 1 ? 0 : (q / (ze - 1)) * 2 - 1) * r.dy });
+  });
+  // ohne passenden Raum: am rechten Rand aufgereiht, bis jemand sie an ihren Platz zieht
+  if (src === 'image' && c.ui.nwBox) { const k = c.ui.nwBox; for (const [id, p] of out) if (!Array.isArray(own[id])) out.set(id, { x: (k.x0 + (k.x1 - k.x0) * p.x / 100) * 100, y: (k.y0 + (k.y1 - k.y0) * p.y / 100) * 100 }); }
+  const b = (src !== 'rooms' && c.ui.nwBox) || { x0: 0, y0: 0, x1: 1, y1: 1 }, rand = src === 'vacuum' ? b.x1 * 100 + 5 : 94;
+  frei.forEach((id, i) => out.set(id, { x: rand, y: (b.y0 + (b.y1 - b.y0) * ((i + 0.7) / (frei.length + 0.4))) * 100, frei: true }));
+  return out;
+}
+
+// Ansicht „Radar“: je näher an der Mitte, desto besser der Empfang. Ringe = Grenzen aus den Einstellungen
+const NW_R = [19, 30, 40]; // bis hier gut, mittel, schwach (Prozent der Fläche); ohne Messwert ganz außen
+function nwRadius(c, n) {
+  const g = Number(c.cfg.network.good), w = Number(c.cfg.network.weak), v = n.rssi;
+  if (!n.ok || v === null || v === undefined) return 46;
+  const t = (x, von, bis, r0, r1) => r0 + clamp((von - x) / (von - bis), 0, 1) * (r1 - r0);
+  return v >= g ? t(v, g + 20, g, 15.5, NW_R[0] - 1) : v >= w ? t(v, g, w, NW_R[0] + 2, NW_R[1] - 2) : t(v, w, w - 12, NW_R[1] + 2, NW_R[2] - 1);
+}
+function nwRadar(c, nodes) {
+  const key = JSON.stringify(nodes.map((n) => [n.id, n.up, nwRadius(c, n)]));
+  if (c.ui.nwRad?.key === key) return c.ui.nwRad.out;
+  // wer zusammengehört, liegt im Kreis nebeneinander; probiert werden Reihenfolge und Drehung, bis sich möglichst wenige Namen überdecken
+  const kette = (n, l = []) => { if (!l.includes(n)) { l.push(n); nodes.filter((x) => x.up === n.id).forEach((x) => kette(x, l)); } return l; };
+  let fam = nodes.filter((n) => n.id !== NW_BR && (n.up === NW_BR || !n.up)).map((n) => kette(n)), z = 7, best = null;
+  const rest = nodes.filter((n) => n.id !== NW_BR && !fam.some((f) => f.includes(n))); if (rest.length) fam.push(rest);
+  const wuerfel = () => (z = (z * 16807) % 2147483647) / 2147483647; // immer dieselbe Folge, damit das Bild gleich bleibt
+  const ort = (n, w) => { const r = nwRadius(c, n); return { x: 50 + Math.min(r, 43) * Math.cos(w), y: NW_MY + r * NW_HY * Math.sin(w) }; };
+  const winkel = (ring, dreh) => ring.map((n, i) => ((i + dreh) / ring.length) * 2 * Math.PI), lage = (ring, w) => ring.map((n, i) => ort(n, w[i]));
+  const eng = (l) => { let t = 0; const q = [...l, { x: 50, y: NW_MY }]; for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) t += Math.max(0, 122 - Math.abs(q[i].x - q[j].x) * 8.4) * Math.max(0, 78 - Math.abs(q[i].y - q[j].y) * 4.8); return t; };
+  for (let v = 0; v < 200 && !(best?.t === 0); v++) {
+    const ring = fam.flat();
+    for (let d = 0; d < 1; d += 0.25) for (let k = 0; k < ring.length; k++) { const w = winkel(ring, k + d), l = lage(ring, w), t = eng(l); if (!best || t < best.t) best = { t, l, ring, w }; }
+    fam = fam.map((f) => [wuerfel(), wuerfel() < 0.5 ? f : [...f].reverse()]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  }
+  // Feinschliff: einzelne Geräte auf ihrem Ring etwas verschieben, der Abstand zur Mitte bleibt
+  for (let v = 0; v < 1500 && best?.t > 0; v++) { const i = Math.floor(wuerfel() * best.ring.length), w = [...best.w]; w[i] += (wuerfel() - 0.5) * 0.7; const l = [...best.l]; l[i] = ort(best.ring[i], w[i]); const t = eng(l); if (t < best.t) best = { ...best, t, l, w }; }
+  const out = new Map([[NW_BR, { x: 50, y: NW_MY }], ...(best?.ring || []).map((n, i) => [n.id, best.l[i]])]);
+  c.ui.nwRad = { key, out };
+  return out;
+}
+const NW_MY = 47, NW_HY = 0.95; // unten bleibt Platz für die Namen
+
+// Ansicht „Baum“: links die Zentrale, dann was direkt an ihr hängt, rechts was an einem Verstärker hängt
+function nwTree(nodes) {
+  const out = new Map(), by = new Map(nodes.map((n) => [n.id, n])), kids = (id) => nodes.filter((n) => n.up === id && n.id !== NW_BR);
+  const top = nodes.filter((n) => n.id !== NW_BR && (!by.has(n.up) || n.up === NW_BR)).sort((a, b) => kids(b.id).length - kids(a.id).length || (a.guess ? 1 : 0) - (b.guess ? 1 : 0) || (b.rssi ?? -999) - (a.rssi ?? -999));
+  const gr = (id, weg = []) => Math.max(1, kids(id).filter((k) => !weg.includes(k.id)).reduce((t, k) => t + gr(k.id, [...weg, id]), 0)), ges = top.reduce((t, n) => t + gr(n.id), 0) || 1, H = 97 / ges;
+  const setz = (n, von, x, weg) => { out.set(n.id, { x, y: 1.5 + (von + gr(n.id, weg) / 2) * H }); let q = von; for (const k of kids(n.id)) if (!weg.includes(k.id)) { setz(k, q, Math.min(88, x + 35), [...weg, n.id]); q += gr(k.id, [...weg, n.id]); } };
+  let q = 0;
+  for (const n of top) { setz(n, q, 33, [n.id]); q += gr(n.id); }
+  out.set(NW_BR, { x: 6, y: 50 });
+  return out;
+}
+
+// ---------- Zeichnen
+const nwBars = (c, rssi) => { const q = nwQ(c, rssi), n = { good: 3, fair: 2, poor: 1, none: 0 }[q]; return `<i class="nwb" style="--q:${NW_COL[q]}">${[1, 2, 3].map((i) => `<s class="${i <= n ? 'on' : ''}"></s>`).join('')}</i>`; };
+
+function nwScene(c, d, pos, edit, art = '') {
+  const sel = d.by.has(c.ui.nwSel) ? c.ui.nwSel : null, o = c.cfg.network, nah = new Set([sel]);
+  const line = (a, b, rssi, k) => { const p = pos.get(a), q = pos.get(b); if (!p || !q) return ''; const m = ((p.x + q.x) / 2).toFixed(2), f = (v) => v.toFixed(2); return `<path class="${k}" d="M${f(q.x)} ${f(q.y)}${art === 'baum' ? `C${m} ${f(q.y)} ${m} ${f(p.y)} ` : 'L'}${f(p.x)} ${f(p.y)}" stroke="${NW_COL[nwQ(c, rssi)]}"/>`; };
+  const weg = d.nodes.filter((n) => n.up && n.ok), fest = new Set(weg.map((n) => [n.id, n.up].sort().join('|')));
+  for (const n of weg) { if (n.id === sel) nah.add(n.up); if (n.up === sel) nah.add(n.id); }
+  const neben = art === 'baum' ? [] : d.links.filter((l) => !fest.has([l.a, l.b].sort().join('|')) && d.by.get(l.a)?.ok && d.by.get(l.b)?.ok && (sel ? l.a === sel || l.b === sel : o.links === 'all'));
+  if (sel) for (const l of neben) nah.add(l.a === sel ? l.b : l.a);
+  const svg = `<svg class="nwl" viewBox="0 0 100 100" preserveAspectRatio="none">${neben.map((l) => line(l.a, l.b, l.rssi, `nl${sel ? ' an' : ''}`)).join('')}${weg.map((n) => line(n.id, n.up, n.rssi, `${n.guess ? 'gu' : ''}${sel && n.id !== sel && n.up !== sel ? ' aus' : ''}`)).join('')}</svg>`;
+  return svg + d.nodes.map((n) => {
+    const p = pos.get(n.id), q = n.ok ? nwQ(c, n.rssi) : 'none'; if (!p) return '';
+    const wert = o.values === false || n.id === NW_BR ? '' : n.ok ? (n.rssi === null ? '' : `<em>${nwDb(n.rssi)}</em>`) : '<em>offline</em>';
+    return `<button class="nwn ${n.role}${art === 'baum' && d.nodes.some((x) => x.up === n.id) ? ' voll' : ''}${n.ok ? '' : ' off'}${n.id === sel ? ' sel' : ''}${sel && !nah.has(n.id) ? ' aus' : ''}${p.frei && edit ? ' frei' : ''}" style="left:${p.x.toFixed(2)}%;top:${p.y.toFixed(2)}%;--q:${n.id === NW_BR ? '#8fc3ff' : NW_COL[q]}" data-nw="${esc(n.id)}"${edit ? '' : ` data-act="nwsel:${esc(n.id)}"`} aria-label="${esc(n.name)}"><i>${ic(n.icon)}</i>${o.names === false && n.id !== sel ? wert && `<span>${wert}</span>` : `<span>${esc(art || n.id === sel ? n.name : n.short)}${wert}</span>`}</button>`;
+  }).join('');
+}
+
+function nwPlan(c, d) {
+  const src = nwSrc(c), edit = !!c.ui.nwEdit, pos = nwPos(c, d.nodes), plain = c.cfg.network.tint !== 'color';
+  let bg = '', url = null;
+  if (src === 'rooms') bg = nwRooms(c).map((r, i) => `<div class="nwr${edit ? ' ed' : ''}" data-nwr="${i}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"><b>${esc(r.name || c._hass.areas?.[r.area]?.name || '')}</b>${edit ? '<u data-nwz></u>' : ''}</div>`).join('');
+  else {
+    const s = src === 'vacuum' ? c.S(nwMap(c)) : null, pic = src === 'image' ? c.cfg.network.image : s?.attributes?.entity_picture;
+    if (pic) { url = c.url(pic); if (s && !/[?&]state=/.test(url)) url += `${url.includes('?') ? '&' : '?'}_v=${encodeURIComponent(s.state)}`; }
+    bg = url ? `<img class="${plain ? 'pl' : ''}" src="${esc(url)}" alt="">` : `<div class="nwx">${src === 'image' ? 'Noch kein Bild eingetragen' : 'Die Karte ist gerade nicht da'}</div>`;
+  }
+  return `<div class="nwp${edit ? ' ed' : ''}"><div class="nwi ${src}" data-js>${bg}${nwScene(c, d, pos, edit)}</div></div>`;
+}
+
+const nwRow = (c, n, sub, rssi = n.rssi) => `<button class="nwz${n.ok ? '' : ' off'}" data-act="nwsel:${esc(n.id)}"><span class="ni">${ic(n.icon)}</span><span class="nt"><b>${esc(n.name)}</b><span>${esc(sub)}</span></span>${n.id === NW_BR && rssi === null ? '' : `<strong>${n.ok ? nwDb(rssi) : 'offline'}</strong>${nwBars(c, n.ok ? rssi : null)}`}</button>`;
+const nwVia = (d, n) => (!n.ok ? 'Nicht erreichbar' : n.up ? `über ${d.by.get(n.up).name}` : 'Verbindung unbekannt');
+// schwächster zuerst, ohne Messwert ganz unten
+const nwSort = (l) => [...l].sort((a, b) => a.ok - b.ok || (a.rssi ?? 0) - (b.rssi ?? 0) || a.name.localeCompare(b.name, 'de'));
+
+function nwSide(c, d) {
+  const n = d.by.get(c.ui.nwSel), fact = (v, t, k = '') => `<div class="${k}"><b>${v}</b><span>${t}</span></div>`;
+  if (n) {
+    const kids = nwSort(d.nodes.filter((x) => x.up === n.id)), rest = d.links.filter((l) => l.a === n.id || l.b === n.id).map((l) => ({ n: d.by.get(l.a === n.id ? l.b : l.a), rssi: l.rssi })).filter((x) => x.n.id !== n.up && !kids.includes(x.n)).sort((a, b) => (b.rssi ?? -999) - (a.rssi ?? -999));
+    const art = n.id === NW_BR ? 'Zentrale' : n.role === 'router' ? 'Verstärker' : 'Endgerät';
+    return `<div class="tile nwt" ${c.in()}><div class="nwh"><div class="ni">${ic(n.icon)}</div><div class="nt"><b>${esc(n.name)}</b><span>${esc([n.room, art].filter(Boolean).join(' · '))}</span></div><button class="rb" data-act="nwsel:" aria-label="Schließen">${ic('x')}</button></div>
+      ${n.id === NW_BR ? '' : `<div class="nwk" style="--q:${NW_COL[n.ok ? nwQ(c, n.rssi) : 'none']}"><b>${n.ok ? (n.rssi === null ? NW_TXT.none : `${nwDb(n.rssi)}<small>dBm</small>`) : 'Offline'}</b><span>${esc(nwVia(d, n))}${n.guess && n.ok ? ' (erschlossen)' : ''}</span></div>`}
+      <div class="nws scroll">${kids.length ? `<div class="cap">Hängt hier dran</div>${kids.map((x) => nwRow(c, x, x.room)).join('')}` : ''}${rest.length ? `<div class="cap">Hört auch</div>${rest.map((x) => nwRow(c, x.n, x.n.room, x.rssi)).join('')}` : ''}</div></div>`;
+  }
+  const g = d.nodes.filter((x) => x.id !== NW_BR), weak = g.filter((x) => x.ok && nwQ(c, x.rssi) === 'poor').length, off = g.filter((x) => !x.ok).length;
+  return `<div class="tile nwt" ${c.in()}><div class="cap">Thread-Netz${d.channel ? `<small>${[`Kanal ${d.channel}`, isFinite(d.stand) ? `Stand ${when(d.stand)}` : ''].filter(Boolean).join(' · ')}</small>` : ''}</div>
+    <div class="nwf">${fact(g.length, 'Geräte')}${fact(g.filter((x) => x.role === 'router').length, 'Verstärker')}${fact(weak, 'Schwach', weak ? 'poor' : '')}${fact(off, 'Offline', off ? 'poor' : '')}</div>
+    <div class="cap">Schwächster Empfang</div><div class="nws scroll">${nwSort(g.filter((x) => !x.ok || x.rssi !== null)).slice(0, 8).map((x) => nwRow(c, x, nwVia(d, x))).join('')}</div></div>`;
+}
+
+// Ansicht „Räume“: je Raum eine Karte, schwächster Empfang zuerst
+function nwRoomCards(c, d) {
+  const m = new Map();
+  for (const n of nwSort(d.nodes.filter((x) => x.id !== NW_BR))) m.set(n.room || 'Ohne Raum', [...(m.get(n.room || 'Ohne Raum') || []), n]);
+  return `<div class="nwrc scroll">${[...m].sort((a, b) => b[1].length - a[1].length).map(([r, l]) => `<div class="nwq"><div class="cap">${esc(r)}</div>${l.map((n) => nwRow(c, { ...n, name: n.short }, nwVia(d, n))).join('')}</div>`).join('')}</div>`;
+}
+
+PAGES.network = {
+  watch: (c) => nwDevs(c).flatMap((d) => nwEnts(c, d.id)),
+  head(c) {
+    const ks = Object.keys(NW_VIEWS), k0 = ks.length, i = ks.indexOf(nwView(c));
+    return c.ui.nwEdit || !c.cfg.network.switch ? '' : `<div class="seg nwv"><div class="si" style="left:calc(4px + ${i} * (100% - 8px) / ${k0});width:calc((100% - 8px) / ${k0})"></div>${ks.map((k) => `<button data-act="nwview:${k}">${NW_VIEWS[k]}</button>`).join('')}</div>`;
+  },
+  render(c) {
+    if (!nwDevs(c).length) return '<div class="empty">Keine Matter-Geräte gefunden.</div>';
+    const d = nwData(c), v = nwView(c), e = c.ui.nwEdit;
+    if (!d) return `<div class="tile nwm"><div class="nwx">${c.data.nw?.err ? 'Netz nicht lesbar. Dafür muss das angemeldete Konto Verwalter sein.' : 'Netz wird gelesen …'}</div></div>`;
+    const btn = (a, i, t, k = '') => `<button class="zb${k}" data-act="${a}">${i ? ic(i) : ''}${t}</button>`;
+    const rechts = e ? `${btn('nwundo', 'left', 'Zurück', e.past.length ? '' : ' na')}${btn('nwcancel', 'x', 'Abbrechen')}${btn('nwsave', 'check', 'Fertig', ' on')}`
+      : `${v === 'plan' ? btn('nwedit', 'grid', 'Anordnen') : ''}<button class="zb ri${c.ui.nwBusy ? ' dreh' : ''}" data-act="nwload" aria-label="Neu messen">${ic('refresh')}</button>`;
+    const leg = e ? `<span>${nwSrc(c) === 'rooms' ? 'Räume und Geräte ziehen, an der Ecke die Größe ändern' : 'Geräte an ihren Platz ziehen'}</span>` : `<span class="nwg">${['good', 'fair', 'poor'].map((q) => `<i style="background:${NW_COL[q]}"></i>${NW_TXT[q]}`).join('')}<u></u>Kein Messwert</span>`;
+    const body = v === 'plan' ? nwPlan(c, d) : v === 'radar' ? `<div class="nwp"><div class="nwi radar" data-js>${[2, 1, 0].map((i) => `<div class="nwo" style="--r:${NW_R[i]};--h:${NW_R[i] * NW_HY};--m:${NW_MY};--q:${NW_COL[['good', 'fair', 'poor'][i]]}"></div>`).join('')}${nwScene(c, d, nwRadar(c, d.nodes), false, 'radar')}</div></div>`
+      : v === 'tree' ? `<div class="nwp"><div class="nwi baum" data-js>${nwScene(c, d, nwTree(d.nodes), false, 'baum')}</div></div>` : nwRoomCards(c, d);
+    return `<div class="tile nwm" ${c.in()}><div class="mh">${leg}<div class="nwa">${rechts}</div></div>${body}</div><div class="nwc">${nwSide(c, d)}</div>`;
+  },
+  // Zeichenfläche einpassen: Kartenbild ohne leeren Rand, sonst die ganze Fläche
+  after(c) {
+    const box = c._root.querySelector('.nwi'), img = box?.querySelector('img');
+    if (!box) return;
+    if (!img) { box.removeAttribute('style'); return; }
+    const fit = () => {
+      if (!box.parentElement) return; // inzwischen ein anderes Design
+      const nw = img.naturalWidth, nh = img.naturalHeight, W = box.parentElement.clientWidth, H = box.parentElement.clientHeight - 30; // unten Platz für Namen
+      if (!nw) return;
+      if (c.ui.nwKey !== img.src) { c.ui.nwKey = img.src; const b = trimBox(img), neu = JSON.stringify(b) !== JSON.stringify(c.ui.nwBox); c.ui.nwBox = b; if (neu) setTimeout(() => c.update(true)); }
+      const b = c.ui.nwBox || { x0: 0, y0: 0, x1: 1, y1: 1 }, bw = (b.x1 - b.x0) * nw, bh = (b.y1 - b.y0) * nh, s = Math.min(W / bw, H / bh);
+      Object.assign(box.style, { width: `${nw * s}px`, height: `${nh * s}px`, left: `${(W - bw * s) / 2 - b.x0 * nw * s}px`, top: `${(H - bh * s) / 2 - b.y0 * nh * s}px` });
+    };
+    if (img.complete) fit(); else img.onload = fit;
+  },
+};
+// Das Design kommt aus den Einstellungen. Mit „switch“ lässt es sich auch auf der Seite wechseln, bis in den Einstellungen ein anderes gewählt wird
+const nwView = (c) => { const v = NW_VIEWS[c.cfg.network.view] ? c.cfg.network.view : 'plan', u = c.ui.nwView; return c.cfg.network.switch && u?.von === v && NW_VIEWS[u.v] ? u.v : v; };
+
+ACTIONS.nwview = (c, v) => { c.ui.nwView = { v, von: c.cfg.network.view }; c.update(true); };
+ACTIONS.nwsel = (c, id) => { c.ui.nwSel = id && id !== c.ui.nwSel ? id : null; c.update(true); };
+// Neu messen: die Verstärker am Strom einzeln abfragen lassen (wie „Neu abfragen“ in Home Assistant), Batteriegeräte bleiben in Ruhe
+ACTIONS.nwload = async (c) => {
+  if (c.ui.nwBusy || !c.data.nw?.v) return;
+  c.ui.nwBusy = true;
+  c.toast('Empfang wird neu gemessen', 4000);
+  c.update(true);
+  let fehler = 0;
+  for (const n of c.data.nw.v.nodes.filter((x) => x.role === 'router')) await c._hass.callWS({ type: 'matter/interview_node', device_id: n.id }).catch(() => { fehler++; });
+  c.ui.nwBusy = false;
+  c.data.nw.t = 0;
+  if (fehler) c.toast(`${fehler} ${plural(fehler, 'Gerät hat', 'Geräte haben')} nicht geantwortet`, 3600);
+  c.update(true);
+};
+
+// ---------- Anordnen: alles bleibt ein Entwurf, bis „Fertig“ gedrückt wird
+const nwCopy = (e) => ({ pos: structuredClone(e.pos), rooms: structuredClone(e.rooms) });
+ACTIONS.nwedit = (c) => {
+  const src = nwSrc(c);
+  c.ui.nwSel = null;
+  c.ui.nwEdit = { pos: { ...(c.cfg.network.pos?.[src] || {}) }, rooms: src === 'rooms' ? nwRooms(c) : null, past: [] };
+  c.update(true);
+};
+ACTIONS.nwundo = (c) => { const e = c.ui.nwEdit, p = e?.past.pop(); if (p) Object.assign(e, p); c.update(true); };
+ACTIONS.nwcancel = (c) => { c.ui.nwEdit = null; c.update(true); };
+ACTIONS.nwsave = (c) => {
+  const e = c.ui.nwEdit, src = nwSrc(c), cur = c.editable(), n = { ...(cur.network || {}) };
+  c.ui.nwEdit = null;
+  if (e?.past.length) {
+    n.pos = { ...(n.pos || {}), [src]: e.pos };
+    if (src === 'rooms') n.rooms = e.rooms;
+    c.edited({ ...cur, network: n });
+  }
+  c.update(true);
+};
+// Ziehen: was angefasst wurde (Gerät, Raum oder Ecke eines Raums)
+function nwGrab(c, e) {
+  const box = c.ui.nwEdit && e.target.closest?.('.nwp.ed .nwi');
+  if (!box) return null;
+  const n = e.target.closest('[data-nw]'), r = e.target.closest('[data-nwr]');
+  if (!n && !r) return null;
+  const d = nwData(c), pos = nwPos(c, d.nodes), i = r && Number(r.dataset.nwr), room = r && { ...c.ui.nwEdit.rooms[i] };
+  const g = { nw: true, el: box.parentElement, box, x: e.clientX, y: e.clientY, a: c._frac(box, e), was: nwCopy(c.ui.nwEdit), on: false };
+  if (n) return { ...g, id: n.dataset.nw, p: pos.get(n.dataset.nw) };
+  // wer im Raum steht, zieht mit um
+  return { ...g, i, room, size: !!e.target.closest('[data-nwz]'), mit: [...pos].filter(([, p]) => p.x >= room.x && p.x <= room.x + room.w && p.y >= room.y && p.y <= room.y + room.h) };
+}
+function nwDrag(c, g, e) {
+  const ed = c.ui.nwEdit, b = c._frac(c._root.querySelector('.nwi'), e), dx = (b.x - g.a.x) * 100, dy = (b.y - g.a.y) * 100, r1 = (v) => Math.round(v * 10) / 10, ra = (v) => Math.round(v);
+  if (!ed) return;
+  if (g.id) ed.pos[g.id] = [r1(clamp(g.p.x + dx, 1, 99)), r1(clamp(g.p.y + dy, 1, 99))];
+  else if (g.size) Object.assign(ed.rooms[g.i], { w: ra(clamp(g.room.w + dx, 8, 100 - g.room.x)), h: ra(clamp(g.room.h + dy, 10, 100 - g.room.y)) });
+  else {
+    const x = ra(clamp(g.room.x + dx, 0, 100 - g.room.w)), y = ra(clamp(g.room.y + dy, 0, 100 - g.room.h));
+    Object.assign(ed.rooms[g.i], { x, y });
+    for (const [id, p] of g.mit) ed.pos[id] = [r1(p.x + x - g.room.x), r1(p.y + y - g.room.y)];
+  }
+  c.update(true);
+}
+function nwDrop(c, g, cancel) {
+  const ed = c.ui.nwEdit;
+  if (!ed) return;
+  if (cancel) Object.assign(ed, g.was); else { ed.past.push(g.was); if (ed.past.length > 50) ed.past.shift(); }
+  c.update(true);
+}
+
 // ---------------------------------------------------------------- Seite: Sonstiges
 // Alle Einträge aus now mit place: other – je Gerät eine große Kachel
 PAGES.other = {
@@ -5619,11 +6021,15 @@ const ED_SECTIONS = {
     ['Pflege', F.list('vacuum/maintenance', 'Teil', 'sensor', () => [['', edName, F.ent('entity', 'Restzeit', 'sensor'), F.num('max', 'Neu hält es', 100, 10, 10, 1000, ' h'), F.icon('brush')]])], ['Meldungen', F.list('vacuum/problems', 'Meldung', 'state', edProblem)]] },
   planer: { n: 'Planer', g: () => [['Kalender', F.list('calendars', 'Kalender', 'calendar', () => [['', edName, F.ent('entity', 'Kalender', 'calendar'), F.color(true)]]), F.num('planer/days', 'Tage in der Liste', 14, 1, 1, 90)],
     ['Einkaufsliste', F.ent('planer/todo', 'Liste', 'todo'), F.text('planer/todo_name', 'Name'), F.num('planer/todo_done', 'Zuletzt gekauft', 8, 1, 0, 30), F.text('planer/todo_done_name', 'Überschrift dazu', 'Zuletzt gekauft')]] },
+  network: { n: 'Netzwerk', g: (c) => { const q = c.network?.plan || 'vacuum', gr = (c.network?.view || 'plan') === 'plan' || c.network?.switch; return [['Anzeige', F.opt('network/view', 'Design', Object.entries(NW_VIEWS), 'plan'), F.sw('network/switch', 'Auf der Seite umschalten', false), F.opt('network/links', 'Verbindungen', [[undefined, 'Genutzte'], ['all', 'Alle']]), F.sw('network/names', 'Namen', true), F.sw('network/values', 'Empfang in dBm', true)],
+    ...(gr ? [['Grundriss', F.opt('network/plan', 'Woher', [['vacuum', 'Saugroboter'], ['rooms', 'Selbst zeichnen'], ['image', 'Eigenes Bild']], 'vacuum'), ...(q === 'vacuum' ? [F.ent('network/map', 'Karte', 'image', { std: c.vacuum?.map })] : q === 'image' ? [F.text('network/image', 'Adresse des Bildes', '/local/grundriss.png')] : []), ...(q === 'rooms' ? [] : [F.opt('network/tint', 'Farben', [[undefined, 'Schlicht'], ['color', 'Wie im Bild']])])],
+    ...(q === 'rooms' ? [['Räume', F.list('network/rooms', 'Raum', 'area', () => [['', edName, F.area()]], { auto: 'Aus deinen Räumen' })]] : [])] : []),
+    ['Empfang', F.num('network/good', 'Gut ab', -75, 1, -95, -40, ' dBm'), F.num('network/weak', 'Schwach unter', -85, 1, -100, -50, ' dBm'), F.text('network/gateway', 'Name der Zentrale', 'Zentrale')]]; } },
   other: { n: 'Sonstiges', g: () => [['', F.list('now', 'Kachel', ED_NOW, edDevice(true))]] },
   groupalarm: { n: 'Groupalarm', g: () => [['Einsatz', ...[['active', 'Alarm aktiv', 'binary'], ['keyword', 'Stichwort'], ['message', 'Meldung'], ['address', 'Adresse'], ['distance', 'Entfernung'], ['priority', 'Priorität'], ['time', 'Alarmzeit'], ['units', 'Einheiten'], ['location', 'Einsatzort', 'tracker']].map(([k, n, d]) => F.ent('groupalarm/' + k, n, d || 'sensor'))],
     ['Rückmeldung', ...[['accepted', 'Zusagen'], ['declined', 'Absagen'], ['open', 'Offen'], ['feedback', 'Meine Rückmeldung'], ['accept', 'Taste „Zusagen“', 'press'], ['decline', 'Taste „Absagen“', 'press'], ['available', 'Verfügbar', 'switch']].map(([k, n, d]) => F.ent('groupalarm/' + k, n, d || 'sensor'))], ['Mehr', F.ent('groupalarm/calendar', 'Termine', 'calendar'), F.num('groupalarm/map_zoom', 'Kartenzoom', 16, 1, 6, 18), F.text('groupalarm/map_tiles', 'Andere Karte', 'https://…/{z}/{x}/{y}.png'), F.text('groupalarm/map_credit', 'Quellenangabe', '© basemap.de / BKG')]] },
 };
-const ED_KEYS = ['pages', 'default_page', 'weather', 'demo', 'ambient', 'alerts', 'people', 'weather_tile', 'calendar_tile', 'scenes', 'security', 'rooms', 'climate', 'covers', 'cameras', 'vacuum', 'calendars', 'planer', 'now', 'groupalarm', 'energy', 'kiosk', 'auto_reload', 'scaling'];
+const ED_KEYS = ['pages', 'default_page', 'weather', 'demo', 'ambient', 'alerts', 'people', 'weather_tile', 'calendar_tile', 'scenes', 'security', 'rooms', 'climate', 'covers', 'cameras', 'vacuum', 'calendars', 'planer', 'network', 'now', 'groupalarm', 'energy', 'kiosk', 'auto_reload', 'scaling'];
 const edNorm = (config) => { const c = structuredClone(config); for (const k of ['covers', 'cameras']) if (Array.isArray(c[k])) c[k] = { items: c[k] }; return c; };
 // gleicher Inhalt, egal in welcher Reihenfolge die Felder stehen
 const ED_BINS = 'energy/bins/types';
@@ -5697,8 +6103,10 @@ function edSetup(h) {
   if (cals.length) c.calendars = cals;
   if (todo) c.planer = { todo };
   if (robot) { const map = edSibling(h, robot, 'image'), battery = edSibling(h, robot, 'battery'); c.vacuum = { entity: robot, ...(map ? { map } : {}), ...(battery ? { battery } : {}) }; }
+  if (robot === undefined) c.network = { plan: 'rooms' };
+  const matter = nwDevs({ _hass: h }).length > 0;
   const no = { climate: !c.rooms.some((r) => r.climate), covers: !covers.length, cameras: !cams.length, vacuum: !robot, planer: !weather && !cals.length && !todo };
-  if (Object.values(no).some(Boolean)) c.pages = pageList({}).map((p) => (no[p.id] ? { ...p, hidden: true } : Object.keys(p).length === 1 ? p.id : p));
+  if (matter || Object.values(no).some(Boolean)) c.pages = [...pageList({}), ...(matter ? [{ id: 'network' }] : [])].map((p) => (no[p.id] ? { ...p, hidden: true } : Object.keys(p).length === 1 ? p.id : p));
   return c;
 }
 
@@ -5829,6 +6237,7 @@ class GlassHomeEditor extends HTMLElement {
     this._change((c) => edSet(c, 'climate/cards', arr(c.rooms).filter((r) => r.climate).map(({ name, climate, temperature, humidity, co2, valve, windows }) => JSON.parse(JSON.stringify({ name, climate, temperature, humidity, co2, valve, windows })))));
     this._draw();
   }
+  _nwown() { const r = nwRooms({ ui: {}, _hass: this._h, cfg: { network: {}, rooms: arr(this._c.rooms) } }); this._set('network/rooms', r.map((x) => JSON.parse(JSON.stringify(x)))); }
   _pick(k) { Object.assign(this._v, { pick: k, q: '', sym: null }); this._draw(); this._e.querySelector('[data-t=q]')?.focus(); }
   _add(k) { const f = this._field(k); if (f.add === 'leer') this._new(k, f.neu?.() || {}); else this._pick(k); }
   _new(k, o) { this._change((c) => { this._rw(c, k).push(o); }); const i = arr(this._get(this._abs(k))).length - 1; this._open(k, i); this._e.querySelector('[data-t]')?.focus(); }
@@ -5849,7 +6258,7 @@ class GlassHomeEditor extends HTMLElement {
   _area(area) {
     const k = this._v.pick;
     if (this._field(k).t === 'area') { this._v.pick = null; this._set(k, area || undefined); return; }
-    const o = this._h?.areas?.[area] ? edFromArea(this._h, area, k === 'rooms') : { name: '' };
+    const o = k === 'network/rooms' ? { name: this._h?.areas?.[area]?.name || '', ...(area ? { area } : {}), x: 38, y: 38, w: 24, h: 24 } : this._h?.areas?.[area] ? edFromArea(this._h, area, k === 'rooms') : { name: '' };
     this._new(k, o);
   }
   _type(el) {
@@ -5894,6 +6303,7 @@ class GlassHomeEditor extends HTMLElement {
   _switch(a, on, n) { return `<button class="sw${on ? ' on' : ''}" data-a="${a}" role="switch" aria-checked="${!!on}" aria-label="${esc(n)}"></button>`; }
   _r_ent(f, id) {
     if (f.k === 'climate' && !id) id = this._get(this._abs('entity'));
+    if (!id) id = f.std;
     return `<div class="row"><button class="nt${id ? '' : ' leer'}" data-a="pick|${f.k}"><b>${f.n}</b><span>${id ? esc(this._who(id)) : 'Auswählen'}</span></button><button class="ib sm" data-a="pick|${f.k}" aria-label="${esc(f.n)} auswählen">${ic('right')}</button></div>`;
   }
   _r_area(f, id) {
@@ -5935,6 +6345,7 @@ class GlassHomeEditor extends HTMLElement {
       const id = o.entity || o.climate; return id ? (this._st(id) ? (o.name || o.text ? this._label(id) : '') : this._who(id)) : o.time || (o.from ? `${o.from} – ${o.to || ''}` : '');
     }, zeit = (s) => String(s).replace('sunrise', 'Sonnenaufgang').replace('sunset', 'Sonnenuntergang');
     if (f.own && !l.length) return `<div class="row"><div class="nt"><b>Wie unter „Räume“</b><span>Alle Räume mit Thermostat</span></div></div><div class="row"><button class="add" style="padding:0" data-a="own">Eigene Liste anlegen</button></div>`;
+    if (f.auto && !l.length) return `<div class="row"><div class="nt"><b>${f.auto}</b><span>Ziehen auf der Seite Netzwerk mit „Anordnen“</span></div></div><div class="row"><button class="add" style="padding:0" data-a="nwown">Eigene Liste anlegen</button></div>`;
     return `${l.map((x, i) => { const o = ent(x), s = sub(o); return `<div class="row">${f.bild ? `<span class="sym k bl">${f.bild(o)}</span>` : o.icon || f.std ? `<span class="sym k">${ic(o.icon || f.std)}</span>` : ''}<button class="nt" data-a="open|${f.k}|${i}"><b>${esc(this._title(o))}</b>${s ? `<span>${esc(zeit(s))}</span>` : ''}</button>${this._arrows(`move|${f.k}`, i, l.length)}<button class="ib sm" data-a="open|${f.k}|${i}" aria-label="Bearbeiten">${ic('right')}</button></div>`; }).join('')}<div class="row"><button class="add" style="padding:0" data-a="add|${f.k}">${ic('plus')}${f.n} hinzufügen</button></div>`;
   }
   _picker() {

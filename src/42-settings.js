@@ -82,7 +82,7 @@ let edKeep = null; // { j: Stand, undo, v: Ansicht, t: letzte Änderung, in: let
 // Die Energie-Seite heißt hier „Startseite“, solange sie es ist
 function setTabs(c) {
   const e = c.editable(), has = (id) => c.cfg.pages.some((p) => p.id === id), en = has('energy') ? [['energy', c._homeId() === 'energy' ? 'Startseite' : 'Energie']] : [];
-  return [['general', 'Allgemein'], ...en, ...(has('energy') ? [['bins', ED_SECTIONS.bins.n]] : []), ...(has('home') ? [['home', 'Übersicht']] : []), ...['rooms', 'climate', 'covers', 'cameras', 'vacuum', 'planer', 'other'].filter((k) => pageShown(e, k)).map((k) => [k, ED_SECTIONS[k].n]), ...(c.cfg.groupalarm && pageShown(e, 'groupalarm') ? [['groupalarm', 'Groupalarm']] : [])];
+  return [['general', 'Allgemein'], ...en, ...(has('energy') ? [['bins', ED_SECTIONS.bins.n]] : []), ...(has('home') ? [['home', 'Übersicht']] : []), ...['rooms', 'climate', 'covers', 'cameras', 'vacuum', 'planer', 'network', 'other'].filter((k) => pageShown(e, k)).map((k) => [k, ED_SECTIONS[k].n]), ...(c.cfg.groupalarm && pageShown(e, 'groupalarm') ? [['groupalarm', 'Groupalarm']] : [])];
 }
 ACTIONS.settab = (c, t) => { c.ui.setTab = t; c.update(true); c._main.scrollTop = 0; };
 

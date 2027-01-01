@@ -1,7 +1,7 @@
 # Glass Home
 
 Ein Dashboard im Glas-Look für Wandtablets mit Home Assistant. Eine einzige Karte mit allen Seiten: Zuhause mit
-Energie-Ansicht, Planer, Licht, Klima, Rollos, Kameras, Saugroboter und Groupalarm. Eingerichtet wird alles am Dashboard
+Energie-Ansicht, Planer, Licht, Klima, Rollos, Kameras, Saugroboter, Netzwerk und Groupalarm. Eingerichtet wird alles am Dashboard
 selbst, ohne YAML. Die Oberfläche ist auf Deutsch und für Querformat gemacht (z. B. 1920 × 1080).
 
 Je nach Version von Home Assistant können die Bezeichnungen unten leicht abweichen.
@@ -61,6 +61,7 @@ Termin aus dem Kalender gehört. Den Müllkalender zuerst im Tab „Planer“ hi
 - **Seiten ausblenden:** Allgemein → Seiten. Der Tab verschwindet mit, die eingetragenen Geräte bleiben gespeichert.
 - **Startseite:** die oberste sichtbare Seite.
 - **Haus:** Tab „Startseite“ → Haus. Zur Wahl stehen Landhaus, Einfamilienhaus, Klassisch, Modern und Stadthaus.
+- **Netzwerk:** zeigt, wie Matter-Geräte über Thread verbunden sind. Ist aus, bis man die Seite einschaltet. Braucht Verwalterrechte.
 - **Groupalarm:** ist aus, bis man die Seite einschaltet.
 
 Alle Felder, auch die seltenen, stehen in [docs/konfiguration.md](docs/konfiguration.md).

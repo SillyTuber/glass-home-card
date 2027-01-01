@@ -807,7 +807,7 @@ class GlassHomeCard extends HTMLElement {
     if (id === this._page || this._going || !PAGES[id] || !this.cfg.pages.some((p) => p.id === id)) return;
     this._going = true;
     this.ui.room = null;
-    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null });
+    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null, nwEdit: null, nwSel: null });
     if (!this._lastAct) this._lastAct = Date.now();
     this._phase = 'leave';
     this.ui.navMore = false;
@@ -850,6 +850,8 @@ class GlassHomeCard extends HTMLElement {
     const zi = zw?.querySelector('.mapi');
     if (zi) this._drag = { zone: true, x: e.clientX, y: e.clientY, el: zw, a: this._frac(zi, e), on: false };
     if (e.target.closest?.('.gmt')) this._drag = { map: true, x: e.clientX, y: e.clientY, el: e.target.closest('.gmt'), on: false };
+    const nw = nwGrab(this, e);
+    if (nw) this._drag = nw;
     const hold = e.target.closest?.('[data-hold]');
     if (hold) {
       this._holdT = setTimeout(() => {
@@ -871,6 +873,12 @@ class GlassHomeCard extends HTMLElement {
       if (!d.on) { d.on = true; try { d.el.setPointerCapture(e.pointerId); } catch (_) { /* egal */ } }
       gaPan(this, (e.clientX - d.x) / this._scale, (e.clientY - d.y) / this._scale);
       d.x = e.clientX; d.y = e.clientY;
+      return;
+    }
+    if (d.nw) {
+      if (!d.on && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return;
+      if (!d.on) { d.on = true; try { d.el.setPointerCapture(e.pointerId); } catch (_) { /* egal */ } }
+      nwDrag(this, d, e);
       return;
     }
     if (d.zone) {
@@ -906,6 +914,7 @@ class GlassHomeCard extends HTMLElement {
     const d = this._drag;
     this._drag = null;
     if (d?.map) return;
+    if (d?.nw) { if (d.on) nwDrop(this, d, cancel); return; }
     if (d?.on && d.zone) {
       this._held = true;
       setTimeout(() => { this._held = false; }, 60);

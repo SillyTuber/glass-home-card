@@ -1,0 +1,335 @@
+// ---------------------------------------------------------------- Seite: Netzwerk
+// Thread-Netz aus der Matter-Integration (nur lesen): wer hängt an wem und wie gut ist der Empfang.
+// Wie die Tabellen zu lesen sind, hat die Mesh Network Card gezeigt (github.com/gekoul/mesh-network-card, MIT-Lizenz).
+// network: { view: plan | radar | tree | rooms, switch: true, plan: vacuum | rooms | image, map, image, rooms: [{ name, area, x, y, w, h }], pos: { vacuum: { Gerät: [x, y] } }, … }
+const NW_VIEWS = { plan: 'Grundriss', radar: 'Radar', tree: 'Baum', rooms: 'Räume' };
+const NW_COL = { good: '#7fe0a8', fair: '#f8c754', poor: '#ff8a70', none: '#c3cfe6' };
+const NW_TXT = { good: 'Gut', fair: 'Mittel', poor: 'Schwach', none: 'Kein Messwert' };
+const NW_TYPES = { 769: 'thermometer', 770: 'thermometer', 775: 'drop', 256: 'bulb', 257: 'bulb', 268: 'bulb', 269: 'bulb', 266: 'plug', 267: 'plug', 21: 'door', 263: 'walk', 514: 'blinds', 10: 'lock' };
+const NW_COST = { 3: 1, 2: 2, 1: 4 }; // Linkqualität → Wegkosten, wie OpenThread rechnet
+const NW_BR = 'br';
+
+const nwDevs = (c) => Object.values(c._hass.devices || {}).filter((d) => arr(d.identifiers).some((i) => i?.[0] === 'matter'));
+const nwKey = (hex) => { try { return Number(BigInt('0x' + hex)); } catch (e) { return NaN; } }; // gleich gerundet wie die Zahlen in den Tabellen
+
+// Eigene Thread-Adresse eines Geräts; ohne sie hängt es nicht am Thread-Netz
+function nwAddr(a) {
+  const i = arr(a['0/51/0']).find((x) => Number(x?.['7']) === 4);
+  try { const b = atob(i['4']); return b.length === 8 ? [...b].map((x) => x.charCodeAt(0).toString(16).padStart(2, '0')).join('') : null; } catch (e) { return null; }
+}
+
+async function nwFetch(c) {
+  const h = c._hass, devs = nwDevs(c);
+  if (!devs.length) return { nodes: [], links: [] };
+  const entry = arr(await h.callWS({ type: 'config_entries/get', domain: 'matter' }))[0]?.entry_id;
+  // aus der Antwort zählen nur Adresse und Kanal, die Zugangsdaten des Netzes bleiben liegen
+  const brs = await h.callWS({ type: 'otbr/info' }).then((r) => Object.values(r || {}).map((b) => ({ ext: String(b.extended_address || '').toLowerCase(), channel: b.channel })).filter((b) => b.ext), () => []);
+  const raw = [], todo = [...devs];
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    for (let d; (d = todo.shift());) {
+      const r = await h.callApi('GET', `diagnostics/config_entry/${entry}/device/${d.id}`).catch(() => null), n = r?.data?.node ?? r?.data?.data?.node;
+      if (n) raw.push({ id: d.id, a: n.attributes || {}, ok: n.available !== false, t: Date.parse(n.last_interview) || null });
+    }
+  }));
+  if (!raw.length) throw new Error('keine Gerätedaten');
+  raw.sort((a, b) => devs.findIndex((d) => d.id === a.id) - devs.findIndex((d) => d.id === b.id)); // feste Reihenfolge, sonst springt das Bild
+  return nwModel(raw, brs);
+}
+
+function nwModel(raw, brs) {
+  const nodes = [], at = new Map(), links = new Map();
+  if (brs.length) { nodes.push({ id: NW_BR, role: 'br' }); for (const b of brs) at.set(nwKey(b.ext), NW_BR); }
+  for (const r of raw) {
+    const ext = nwAddr(r.a);
+    if (!ext) continue;
+    const types = Object.keys(r.a).filter((k) => /^\d+\/29\/0$/.test(k)).flatMap((k) => arr(r.a[k]).map((t) => Number(t?.['0'])));
+    nodes.push({ id: r.id, role: [5, 6].includes(Number(r.a['0/53/1'])) ? 'router' : 'end', ok: r.ok, icon: NW_TYPES[types.find((t) => NW_TYPES[t])], nb: arr(r.a['0/53/7']), rt: arr(r.a['0/53/8']), tab: Array.isArray(r.a['0/53/7']) });
+    at.set(nwKey(ext), r.id);
+  }
+  const N = new Map(nodes.map((n) => [n.id, n]));
+  let fremd = false; // ein Verstärker, der nicht in Matter ist: dann lässt sich nicht schließen, wo der Rest hängt
+  for (const n of nodes) for (const b of arr(n.nb)) {
+    const o = at.get(Number(b['0'])), rssi = b['6'] ?? b['7'];
+    if (!o) { if (!b['13'] && !(Number(b['2']) & 1023)) fremd = true; continue; }
+    if (o === n.id) continue;
+    const t = N.get(o), k = [n.id, o].sort().join('|'), l = links.get(k) || { a: n.id, b: o, v: [] };
+    if (isNum(rssi)) l.v.push(Number(rssi));
+    links.set(k, l);
+    if (t.rid === undefined && !b['13']) t.rid = Number(b['2']) >> 10;
+    if (b['13']) { t.up = n.id; t.role = 'end'; }
+  }
+  for (const l of links.values()) l.rssi = l.v.length ? Math.round(l.v.reduce((s, x) => s + x, 0) / l.v.length) : null;
+  const link = (a, b) => links.get([a, b].sort().join('|'));
+  // Weg der Verstärker zur Zentrale: direkt oder über den nächsten Nachbarn, je nachdem was weniger kostet
+  const br = N.get(NW_BR), byRid = new Map(nodes.filter((n) => n.rid !== undefined).map((n) => [n.rid, n.id])), cost = (e) => NW_COST[Math.min(...[Number(e?.['5']), Number(e?.['6'])].filter((x) => x > 0))] ?? Infinity;
+  for (const n of nodes) {
+    if (n.role !== 'router' || br?.rid === undefined) continue;
+    const e = n.rt.find((x) => Number(x['2']) === br.rid), hop = Number(e?.['3']), he = n.rt.find((x) => Number(x['2']) === hop && x['9']);
+    const direkt = e?.['9'] ? cost(e) : Infinity, um = byRid.has(hop) && byRid.get(hop) !== n.id ? cost(he) + Number(e['4'] || 0) : Infinity;
+    if (Math.min(direkt, um) < Infinity) n.up = direkt <= um ? NW_BR : byRid.get(hop);
+  }
+  // Die Zentrale verrät nicht, wer an ihr hängt. Wer an keinem Verstärker gemeldet ist, kann dann nur dort sein
+  const alle = br && !fremd && nodes.every((n) => n.role !== 'router' || n.tab);
+  for (const n of nodes) if (n.role === 'end' && !n.up && alle) { n.up = NW_BR; n.guess = true; }
+  for (const n of nodes) { n.rssi = n.up ? link(n.id, n.up)?.rssi ?? null : null; delete n.nb; delete n.rt; }
+  return { nodes, links: [...links.values()].map(({ a, b, rssi }) => ({ a, b, rssi })), channel: brs[0]?.channel ?? raw.map((r) => r.a['0/53/0']).find(isNum),
+    // Home Assistant liest die Tabellen nur beim Abfragen eines Geräts: der älteste Stand zählt
+    stand: Math.min(...raw.filter((r) => r.t && N.get(r.id)?.role === 'router').map((r) => r.t)) };
+}
+
+// ---------- Aufbereitung für die Anzeige
+const nwQ = (c, rssi) => (rssi === null || rssi === undefined ? 'none' : rssi >= Number(c.cfg.network.good) ? 'good' : rssi >= Number(c.cfg.network.weak) ? 'fair' : 'poor');
+const nwDb = (v) => (v === null || v === undefined ? '–' : `−${Math.abs(v)}`);
+const nwEnts = (c, id) => Object.values(c._hass.entities || {}).filter((e) => e.device_id === id).map((e) => e.entity_id);
+
+function nwData(c) {
+  const d = c.load('nw', 300e3, () => nwFetch(c));
+  if (!d) return null;
+  const lights = c.allLights();
+  const nodes = d.nodes.map((n) => {
+    if (n.id === NW_BR) return { ...n, name: c.cfg.network.gateway || 'Zentrale', short: c.cfg.network.gateway || 'Zentrale', icon: 'globe', ok: true, room: '' };
+    const dv = c._hass.devices?.[n.id] || {}, name = dv.name_by_user || dv.name || 'Gerät', room = c._hass.areas?.[dv.area_id]?.name || '';
+    const ids = nwEnts(c, n.id), st = ids.map((i) => c._hass.states[i]).filter(Boolean), licht = lights.find((l) => ids.includes(l.entity));
+    // der Raum steht schon im Grundriss, im Namen ist er doppelt
+    const kurz = name.split(/\s+/).filter((w) => !/^(EG|OG|UG|KG|DG)$/.test(w) && !nwGleich(w, room)).join(' ');
+    return { ...n, name, short: kurz || name, room, area: dv.area_id, icon: licht ? licht.icon || 'lamp' : n.icon || 'plug', ok: n.ok && !(st.length && st.every((s) => s.state === 'unavailable')) };
+  });
+  return { ...d, nodes, by: new Map(nodes.map((n) => [n.id, n])) };
+}
+
+// ---------- Lage der Geräte. Alle Angaben in Prozent der Zeichenfläche (beim Saugroboter: des Kartenbilds)
+const nwSrc = (c) => (c.cfg.network.plan === 'vacuum' && !nwMap(c) ? 'rooms' : c.cfg.network.plan);
+const nwMap = (c) => c.cfg.network.map || c.cfg.vacuum.map;
+const nwGleich = (a, b) => !!a && !!b && a.toLowerCase().slice(0, 3) === b.toLowerCase().slice(0, 3) && (a.toLowerCase().startsWith(b.toLowerCase()) || b.toLowerCase().startsWith(a.toLowerCase())); // „Bad“ = „Badezimmer“
+
+function nwRooms(c) {
+  const own = c.ui.nwEdit?.rooms || arr(c.cfg.network.rooms);
+  const l = own.length ? own : c.cfg.rooms.map((r) => ({ name: r.name, area: roomArea(c, r) }));
+  const k = Math.max(1, Math.ceil(Math.sqrt(l.length * 1.2))), z = Math.max(1, Math.ceil(l.length / k)), W = 92 / k, H = 90 / z;
+  return l.map((r, i) => ({ ...r, ...(isNum(r.x) && isNum(r.w) ? {} : { x: 4 + (i % k) * W, y: 5 + Math.floor(i / k) * H, w: W, h: H }) }));
+}
+
+function nwPos(c, nodes) {
+  const src = nwSrc(c), own = c.ui.nwEdit?.pos || c.cfg.network.pos?.[src] || {}, out = new Map(), frei = [], je = new Map();
+  const rooms = src !== 'vacuum' ? nwRooms(c).map((r) => ({ ...r, cx: r.x + r.w / 2, cy: r.y + r.h / 2, dx: r.w / 4.4, dy: r.h / 4.6 }))
+    : c.cfg.vacuum.rooms.filter((r) => isNum(r.x) && isNum(r.y)).map((r) => ({ name: r.name, cx: Number(r.x), cy: Number(r.y), dx: 5.8, dy: 4 }));
+  for (const n of nodes) {
+    if (Array.isArray(own[n.id])) { out.set(n.id, { x: own[n.id][0], y: own[n.id][1] }); continue; }
+    const r = rooms.find((x) => x.area && x.area === n.area) || rooms.find((x) => nwGleich(x.name, n.room));
+    if (r) je.set(r, [...(je.get(r) || []), n.id]); else frei.push(n.id);
+  }
+  for (const [r, ids] of je) ids.forEach((id, i) => {
+    const sp = ids.length > 2 ? 2 : 1, ze = Math.ceil(ids.length / sp), q = Math.floor(i / sp), allein = sp === 2 && i === ids.length - 1 && ids.length % 2;
+    out.set(id, { x: r.cx + (sp === 1 || allein ? 0 : i % 2 ? r.dx : -r.dx), y: r.cy + (ze === 1 ? 0 : (q / (ze - 1)) * 2 - 1) * r.dy });
+  });
+  // ohne passenden Raum: am rechten Rand aufgereiht, bis jemand sie an ihren Platz zieht
+  if (src === 'image' && c.ui.nwBox) { const k = c.ui.nwBox; for (const [id, p] of out) if (!Array.isArray(own[id])) out.set(id, { x: (k.x0 + (k.x1 - k.x0) * p.x / 100) * 100, y: (k.y0 + (k.y1 - k.y0) * p.y / 100) * 100 }); }
+  const b = (src !== 'rooms' && c.ui.nwBox) || { x0: 0, y0: 0, x1: 1, y1: 1 }, rand = src === 'vacuum' ? b.x1 * 100 + 5 : 94;
+  frei.forEach((id, i) => out.set(id, { x: rand, y: (b.y0 + (b.y1 - b.y0) * ((i + 0.7) / (frei.length + 0.4))) * 100, frei: true }));
+  return out;
+}
+
+// Ansicht „Radar“: je näher an der Mitte, desto besser der Empfang. Ringe = Grenzen aus den Einstellungen
+const NW_R = [19, 30, 40]; // bis hier gut, mittel, schwach (Prozent der Fläche); ohne Messwert ganz außen
+function nwRadius(c, n) {
+  const g = Number(c.cfg.network.good), w = Number(c.cfg.network.weak), v = n.rssi;
+  if (!n.ok || v === null || v === undefined) return 46;
+  const t = (x, von, bis, r0, r1) => r0 + clamp((von - x) / (von - bis), 0, 1) * (r1 - r0);
+  return v >= g ? t(v, g + 20, g, 15.5, NW_R[0] - 1) : v >= w ? t(v, g, w, NW_R[0] + 2, NW_R[1] - 2) : t(v, w, w - 12, NW_R[1] + 2, NW_R[2] - 1);
+}
+function nwRadar(c, nodes) {
+  const key = JSON.stringify(nodes.map((n) => [n.id, n.up, nwRadius(c, n)]));
+  if (c.ui.nwRad?.key === key) return c.ui.nwRad.out;
+  // wer zusammengehört, liegt im Kreis nebeneinander; probiert werden Reihenfolge und Drehung, bis sich möglichst wenige Namen überdecken
+  const kette = (n, l = []) => { if (!l.includes(n)) { l.push(n); nodes.filter((x) => x.up === n.id).forEach((x) => kette(x, l)); } return l; };
+  let fam = nodes.filter((n) => n.id !== NW_BR && (n.up === NW_BR || !n.up)).map((n) => kette(n)), z = 7, best = null;
+  const rest = nodes.filter((n) => n.id !== NW_BR && !fam.some((f) => f.includes(n))); if (rest.length) fam.push(rest);
+  const wuerfel = () => (z = (z * 16807) % 2147483647) / 2147483647; // immer dieselbe Folge, damit das Bild gleich bleibt
+  const ort = (n, w) => { const r = nwRadius(c, n); return { x: 50 + Math.min(r, 43) * Math.cos(w), y: NW_MY + r * NW_HY * Math.sin(w) }; };
+  const winkel = (ring, dreh) => ring.map((n, i) => ((i + dreh) / ring.length) * 2 * Math.PI), lage = (ring, w) => ring.map((n, i) => ort(n, w[i]));
+  const eng = (l) => { let t = 0; const q = [...l, { x: 50, y: NW_MY }]; for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) t += Math.max(0, 122 - Math.abs(q[i].x - q[j].x) * 8.4) * Math.max(0, 78 - Math.abs(q[i].y - q[j].y) * 4.8); return t; };
+  for (let v = 0; v < 200 && !(best?.t === 0); v++) {
+    const ring = fam.flat();
+    for (let d = 0; d < 1; d += 0.25) for (let k = 0; k < ring.length; k++) { const w = winkel(ring, k + d), l = lage(ring, w), t = eng(l); if (!best || t < best.t) best = { t, l, ring, w }; }
+    fam = fam.map((f) => [wuerfel(), wuerfel() < 0.5 ? f : [...f].reverse()]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  }
+  // Feinschliff: einzelne Geräte auf ihrem Ring etwas verschieben, der Abstand zur Mitte bleibt
+  for (let v = 0; v < 1500 && best?.t > 0; v++) { const i = Math.floor(wuerfel() * best.ring.length), w = [...best.w]; w[i] += (wuerfel() - 0.5) * 0.7; const l = [...best.l]; l[i] = ort(best.ring[i], w[i]); const t = eng(l); if (t < best.t) best = { ...best, t, l, w }; }
+  const out = new Map([[NW_BR, { x: 50, y: NW_MY }], ...(best?.ring || []).map((n, i) => [n.id, best.l[i]])]);
+  c.ui.nwRad = { key, out };
+  return out;
+}
+const NW_MY = 47, NW_HY = 0.95; // unten bleibt Platz für die Namen
+
+// Ansicht „Baum“: links die Zentrale, dann was direkt an ihr hängt, rechts was an einem Verstärker hängt
+function nwTree(nodes) {
+  const out = new Map(), by = new Map(nodes.map((n) => [n.id, n])), kids = (id) => nodes.filter((n) => n.up === id && n.id !== NW_BR);
+  const top = nodes.filter((n) => n.id !== NW_BR && (!by.has(n.up) || n.up === NW_BR)).sort((a, b) => kids(b.id).length - kids(a.id).length || (a.guess ? 1 : 0) - (b.guess ? 1 : 0) || (b.rssi ?? -999) - (a.rssi ?? -999));
+  const gr = (id, weg = []) => Math.max(1, kids(id).filter((k) => !weg.includes(k.id)).reduce((t, k) => t + gr(k.id, [...weg, id]), 0)), ges = top.reduce((t, n) => t + gr(n.id), 0) || 1, H = 97 / ges;
+  const setz = (n, von, x, weg) => { out.set(n.id, { x, y: 1.5 + (von + gr(n.id, weg) / 2) * H }); let q = von; for (const k of kids(n.id)) if (!weg.includes(k.id)) { setz(k, q, Math.min(88, x + 35), [...weg, n.id]); q += gr(k.id, [...weg, n.id]); } };
+  let q = 0;
+  for (const n of top) { setz(n, q, 33, [n.id]); q += gr(n.id); }
+  out.set(NW_BR, { x: 6, y: 50 });
+  return out;
+}
+
+// ---------- Zeichnen
+const nwBars = (c, rssi) => { const q = nwQ(c, rssi), n = { good: 3, fair: 2, poor: 1, none: 0 }[q]; return `<i class="nwb" style="--q:${NW_COL[q]}">${[1, 2, 3].map((i) => `<s class="${i <= n ? 'on' : ''}"></s>`).join('')}</i>`; };
+
+function nwScene(c, d, pos, edit, art = '') {
+  const sel = d.by.has(c.ui.nwSel) ? c.ui.nwSel : null, o = c.cfg.network, nah = new Set([sel]);
+  const line = (a, b, rssi, k) => { const p = pos.get(a), q = pos.get(b); if (!p || !q) return ''; const m = ((p.x + q.x) / 2).toFixed(2), f = (v) => v.toFixed(2); return `<path class="${k}" d="M${f(q.x)} ${f(q.y)}${art === 'baum' ? `C${m} ${f(q.y)} ${m} ${f(p.y)} ` : 'L'}${f(p.x)} ${f(p.y)}" stroke="${NW_COL[nwQ(c, rssi)]}"/>`; };
+  const weg = d.nodes.filter((n) => n.up && n.ok), fest = new Set(weg.map((n) => [n.id, n.up].sort().join('|')));
+  for (const n of weg) { if (n.id === sel) nah.add(n.up); if (n.up === sel) nah.add(n.id); }
+  const neben = art === 'baum' ? [] : d.links.filter((l) => !fest.has([l.a, l.b].sort().join('|')) && d.by.get(l.a)?.ok && d.by.get(l.b)?.ok && (sel ? l.a === sel || l.b === sel : o.links === 'all'));
+  if (sel) for (const l of neben) nah.add(l.a === sel ? l.b : l.a);
+  const svg = `<svg class="nwl" viewBox="0 0 100 100" preserveAspectRatio="none">${neben.map((l) => line(l.a, l.b, l.rssi, `nl${sel ? ' an' : ''}`)).join('')}${weg.map((n) => line(n.id, n.up, n.rssi, `${n.guess ? 'gu' : ''}${sel && n.id !== sel && n.up !== sel ? ' aus' : ''}`)).join('')}</svg>`;
+  return svg + d.nodes.map((n) => {
+    const p = pos.get(n.id), q = n.ok ? nwQ(c, n.rssi) : 'none'; if (!p) return '';
+    const wert = o.values === false || n.id === NW_BR ? '' : n.ok ? (n.rssi === null ? '' : `<em>${nwDb(n.rssi)}</em>`) : '<em>offline</em>';
+    return `<button class="nwn ${n.role}${art === 'baum' && d.nodes.some((x) => x.up === n.id) ? ' voll' : ''}${n.ok ? '' : ' off'}${n.id === sel ? ' sel' : ''}${sel && !nah.has(n.id) ? ' aus' : ''}${p.frei && edit ? ' frei' : ''}" style="left:${p.x.toFixed(2)}%;top:${p.y.toFixed(2)}%;--q:${n.id === NW_BR ? '#8fc3ff' : NW_COL[q]}" data-nw="${esc(n.id)}"${edit ? '' : ` data-act="nwsel:${esc(n.id)}"`} aria-label="${esc(n.name)}"><i>${ic(n.icon)}</i>${o.names === false && n.id !== sel ? wert && `<span>${wert}</span>` : `<span>${esc(art || n.id === sel ? n.name : n.short)}${wert}</span>`}</button>`;
+  }).join('');
+}
+
+function nwPlan(c, d) {
+  const src = nwSrc(c), edit = !!c.ui.nwEdit, pos = nwPos(c, d.nodes), plain = c.cfg.network.tint !== 'color';
+  let bg = '', url = null;
+  if (src === 'rooms') bg = nwRooms(c).map((r, i) => `<div class="nwr${edit ? ' ed' : ''}" data-nwr="${i}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"><b>${esc(r.name || c._hass.areas?.[r.area]?.name || '')}</b>${edit ? '<u data-nwz></u>' : ''}</div>`).join('');
+  else {
+    const s = src === 'vacuum' ? c.S(nwMap(c)) : null, pic = src === 'image' ? c.cfg.network.image : s?.attributes?.entity_picture;
+    if (pic) { url = c.url(pic); if (s && !/[?&]state=/.test(url)) url += `${url.includes('?') ? '&' : '?'}_v=${encodeURIComponent(s.state)}`; }
+    bg = url ? `<img class="${plain ? 'pl' : ''}" src="${esc(url)}" alt="">` : `<div class="nwx">${src === 'image' ? 'Noch kein Bild eingetragen' : 'Die Karte ist gerade nicht da'}</div>`;
+  }
+  return `<div class="nwp${edit ? ' ed' : ''}"><div class="nwi ${src}" data-js>${bg}${nwScene(c, d, pos, edit)}</div></div>`;
+}
+
+const nwRow = (c, n, sub, rssi = n.rssi) => `<button class="nwz${n.ok ? '' : ' off'}" data-act="nwsel:${esc(n.id)}"><span class="ni">${ic(n.icon)}</span><span class="nt"><b>${esc(n.name)}</b><span>${esc(sub)}</span></span>${n.id === NW_BR && rssi === null ? '' : `<strong>${n.ok ? nwDb(rssi) : 'offline'}</strong>${nwBars(c, n.ok ? rssi : null)}`}</button>`;
+const nwVia = (d, n) => (!n.ok ? 'Nicht erreichbar' : n.up ? `über ${d.by.get(n.up).name}` : 'Verbindung unbekannt');
+// schwächster zuerst, ohne Messwert ganz unten
+const nwSort = (l) => [...l].sort((a, b) => a.ok - b.ok || (a.rssi ?? 0) - (b.rssi ?? 0) || a.name.localeCompare(b.name, 'de'));
+
+function nwSide(c, d) {
+  const n = d.by.get(c.ui.nwSel), fact = (v, t, k = '') => `<div class="${k}"><b>${v}</b><span>${t}</span></div>`;
+  if (n) {
+    const kids = nwSort(d.nodes.filter((x) => x.up === n.id)), rest = d.links.filter((l) => l.a === n.id || l.b === n.id).map((l) => ({ n: d.by.get(l.a === n.id ? l.b : l.a), rssi: l.rssi })).filter((x) => x.n.id !== n.up && !kids.includes(x.n)).sort((a, b) => (b.rssi ?? -999) - (a.rssi ?? -999));
+    const art = n.id === NW_BR ? 'Zentrale' : n.role === 'router' ? 'Verstärker' : 'Endgerät';
+    return `<div class="tile nwt" ${c.in()}><div class="nwh"><div class="ni">${ic(n.icon)}</div><div class="nt"><b>${esc(n.name)}</b><span>${esc([n.room, art].filter(Boolean).join(' · '))}</span></div><button class="rb" data-act="nwsel:" aria-label="Schließen">${ic('x')}</button></div>
+      ${n.id === NW_BR ? '' : `<div class="nwk" style="--q:${NW_COL[n.ok ? nwQ(c, n.rssi) : 'none']}"><b>${n.ok ? (n.rssi === null ? NW_TXT.none : `${nwDb(n.rssi)}<small>dBm</small>`) : 'Offline'}</b><span>${esc(nwVia(d, n))}${n.guess && n.ok ? ' (erschlossen)' : ''}</span></div>`}
+      <div class="nws scroll">${kids.length ? `<div class="cap">Hängt hier dran</div>${kids.map((x) => nwRow(c, x, x.room)).join('')}` : ''}${rest.length ? `<div class="cap">Hört auch</div>${rest.map((x) => nwRow(c, x.n, x.n.room, x.rssi)).join('')}` : ''}</div></div>`;
+  }
+  const g = d.nodes.filter((x) => x.id !== NW_BR), weak = g.filter((x) => x.ok && nwQ(c, x.rssi) === 'poor').length, off = g.filter((x) => !x.ok).length;
+  return `<div class="tile nwt" ${c.in()}><div class="cap">Thread-Netz${d.channel ? `<small>${[`Kanal ${d.channel}`, isFinite(d.stand) ? `Stand ${when(d.stand)}` : ''].filter(Boolean).join(' · ')}</small>` : ''}</div>
+    <div class="nwf">${fact(g.length, 'Geräte')}${fact(g.filter((x) => x.role === 'router').length, 'Verstärker')}${fact(weak, 'Schwach', weak ? 'poor' : '')}${fact(off, 'Offline', off ? 'poor' : '')}</div>
+    <div class="cap">Schwächster Empfang</div><div class="nws scroll">${nwSort(g.filter((x) => !x.ok || x.rssi !== null)).slice(0, 8).map((x) => nwRow(c, x, nwVia(d, x))).join('')}</div></div>`;
+}
+
+// Ansicht „Räume“: je Raum eine Karte, schwächster Empfang zuerst
+function nwRoomCards(c, d) {
+  const m = new Map();
+  for (const n of nwSort(d.nodes.filter((x) => x.id !== NW_BR))) m.set(n.room || 'Ohne Raum', [...(m.get(n.room || 'Ohne Raum') || []), n]);
+  return `<div class="nwrc scroll">${[...m].sort((a, b) => b[1].length - a[1].length).map(([r, l]) => `<div class="nwq"><div class="cap">${esc(r)}</div>${l.map((n) => nwRow(c, { ...n, name: n.short }, nwVia(d, n))).join('')}</div>`).join('')}</div>`;
+}
+
+PAGES.network = {
+  watch: (c) => nwDevs(c).flatMap((d) => nwEnts(c, d.id)),
+  head(c) {
+    const ks = Object.keys(NW_VIEWS), k0 = ks.length, i = ks.indexOf(nwView(c));
+    return c.ui.nwEdit || !c.cfg.network.switch ? '' : `<div class="seg nwv"><div class="si" style="left:calc(4px + ${i} * (100% - 8px) / ${k0});width:calc((100% - 8px) / ${k0})"></div>${ks.map((k) => `<button data-act="nwview:${k}">${NW_VIEWS[k]}</button>`).join('')}</div>`;
+  },
+  render(c) {
+    if (!nwDevs(c).length) return '<div class="empty">Keine Matter-Geräte gefunden.</div>';
+    const d = nwData(c), v = nwView(c), e = c.ui.nwEdit;
+    if (!d) return `<div class="tile nwm"><div class="nwx">${c.data.nw?.err ? 'Netz nicht lesbar. Dafür muss das angemeldete Konto Verwalter sein.' : 'Netz wird gelesen …'}</div></div>`;
+    const btn = (a, i, t, k = '') => `<button class="zb${k}" data-act="${a}">${i ? ic(i) : ''}${t}</button>`;
+    const rechts = e ? `${btn('nwundo', 'left', 'Zurück', e.past.length ? '' : ' na')}${btn('nwcancel', 'x', 'Abbrechen')}${btn('nwsave', 'check', 'Fertig', ' on')}`
+      : `${v === 'plan' ? btn('nwedit', 'grid', 'Anordnen') : ''}<button class="zb ri${c.ui.nwBusy ? ' dreh' : ''}" data-act="nwload" aria-label="Neu messen">${ic('refresh')}</button>`;
+    const leg = e ? `<span>${nwSrc(c) === 'rooms' ? 'Räume und Geräte ziehen, an der Ecke die Größe ändern' : 'Geräte an ihren Platz ziehen'}</span>` : `<span class="nwg">${['good', 'fair', 'poor'].map((q) => `<i style="background:${NW_COL[q]}"></i>${NW_TXT[q]}`).join('')}<u></u>Kein Messwert</span>`;
+    const body = v === 'plan' ? nwPlan(c, d) : v === 'radar' ? `<div class="nwp"><div class="nwi radar" data-js>${[2, 1, 0].map((i) => `<div class="nwo" style="--r:${NW_R[i]};--h:${NW_R[i] * NW_HY};--m:${NW_MY};--q:${NW_COL[['good', 'fair', 'poor'][i]]}"></div>`).join('')}${nwScene(c, d, nwRadar(c, d.nodes), false, 'radar')}</div></div>`
+      : v === 'tree' ? `<div class="nwp"><div class="nwi baum" data-js>${nwScene(c, d, nwTree(d.nodes), false, 'baum')}</div></div>` : nwRoomCards(c, d);
+    return `<div class="tile nwm" ${c.in()}><div class="mh">${leg}<div class="nwa">${rechts}</div></div>${body}</div><div class="nwc">${nwSide(c, d)}</div>`;
+  },
+  // Zeichenfläche einpassen: Kartenbild ohne leeren Rand, sonst die ganze Fläche
+  after(c) {
+    const box = c._root.querySelector('.nwi'), img = box?.querySelector('img');
+    if (!box) return;
+    if (!img) { box.removeAttribute('style'); return; }
+    const fit = () => {
+      if (!box.parentElement) return; // inzwischen ein anderes Design
+      const nw = img.naturalWidth, nh = img.naturalHeight, W = box.parentElement.clientWidth, H = box.parentElement.clientHeight - 30; // unten Platz für Namen
+      if (!nw) return;
+      if (c.ui.nwKey !== img.src) { c.ui.nwKey = img.src; const b = trimBox(img), neu = JSON.stringify(b) !== JSON.stringify(c.ui.nwBox); c.ui.nwBox = b; if (neu) setTimeout(() => c.update(true)); }
+      const b = c.ui.nwBox || { x0: 0, y0: 0, x1: 1, y1: 1 }, bw = (b.x1 - b.x0) * nw, bh = (b.y1 - b.y0) * nh, s = Math.min(W / bw, H / bh);
+      Object.assign(box.style, { width: `${nw * s}px`, height: `${nh * s}px`, left: `${(W - bw * s) / 2 - b.x0 * nw * s}px`, top: `${(H - bh * s) / 2 - b.y0 * nh * s}px` });
+    };
+    if (img.complete) fit(); else img.onload = fit;
+  },
+};
+// Das Design kommt aus den Einstellungen. Mit „switch“ lässt es sich auch auf der Seite wechseln, bis in den Einstellungen ein anderes gewählt wird
+const nwView = (c) => { const v = NW_VIEWS[c.cfg.network.view] ? c.cfg.network.view : 'plan', u = c.ui.nwView; return c.cfg.network.switch && u?.von === v && NW_VIEWS[u.v] ? u.v : v; };
+
+ACTIONS.nwview = (c, v) => { c.ui.nwView = { v, von: c.cfg.network.view }; c.update(true); };
+ACTIONS.nwsel = (c, id) => { c.ui.nwSel = id && id !== c.ui.nwSel ? id : null; c.update(true); };
+// Neu messen: die Verstärker am Strom einzeln abfragen lassen (wie „Neu abfragen“ in Home Assistant), Batteriegeräte bleiben in Ruhe
+ACTIONS.nwload = async (c) => {
+  if (c.ui.nwBusy || !c.data.nw?.v) return;
+  c.ui.nwBusy = true;
+  c.toast('Empfang wird neu gemessen', 4000);
+  c.update(true);
+  let fehler = 0;
+  for (const n of c.data.nw.v.nodes.filter((x) => x.role === 'router')) await c._hass.callWS({ type: 'matter/interview_node', device_id: n.id }).catch(() => { fehler++; });
+  c.ui.nwBusy = false;
+  c.data.nw.t = 0;
+  if (fehler) c.toast(`${fehler} ${plural(fehler, 'Gerät hat', 'Geräte haben')} nicht geantwortet`, 3600);
+  c.update(true);
+};
+
+// ---------- Anordnen: alles bleibt ein Entwurf, bis „Fertig“ gedrückt wird
+const nwCopy = (e) => ({ pos: structuredClone(e.pos), rooms: structuredClone(e.rooms) });
+ACTIONS.nwedit = (c) => {
+  const src = nwSrc(c);
+  c.ui.nwSel = null;
+  c.ui.nwEdit = { pos: { ...(c.cfg.network.pos?.[src] || {}) }, rooms: src === 'rooms' ? nwRooms(c) : null, past: [] };
+  c.update(true);
+};
+ACTIONS.nwundo = (c) => { const e = c.ui.nwEdit, p = e?.past.pop(); if (p) Object.assign(e, p); c.update(true); };
+ACTIONS.nwcancel = (c) => { c.ui.nwEdit = null; c.update(true); };
+ACTIONS.nwsave = (c) => {
+  const e = c.ui.nwEdit, src = nwSrc(c), cur = c.editable(), n = { ...(cur.network || {}) };
+  c.ui.nwEdit = null;
+  if (e?.past.length) {
+    n.pos = { ...(n.pos || {}), [src]: e.pos };
+    if (src === 'rooms') n.rooms = e.rooms;
+    c.edited({ ...cur, network: n });
+  }
+  c.update(true);
+};
+// Ziehen: was angefasst wurde (Gerät, Raum oder Ecke eines Raums)
+function nwGrab(c, e) {
+  const box = c.ui.nwEdit && e.target.closest?.('.nwp.ed .nwi');
+  if (!box) return null;
+  const n = e.target.closest('[data-nw]'), r = e.target.closest('[data-nwr]');
+  if (!n && !r) return null;
+  const d = nwData(c), pos = nwPos(c, d.nodes), i = r && Number(r.dataset.nwr), room = r && { ...c.ui.nwEdit.rooms[i] };
+  const g = { nw: true, el: box.parentElement, box, x: e.clientX, y: e.clientY, a: c._frac(box, e), was: nwCopy(c.ui.nwEdit), on: false };
+  if (n) return { ...g, id: n.dataset.nw, p: pos.get(n.dataset.nw) };
+  // wer im Raum steht, zieht mit um
+  return { ...g, i, room, size: !!e.target.closest('[data-nwz]'), mit: [...pos].filter(([, p]) => p.x >= room.x && p.x <= room.x + room.w && p.y >= room.y && p.y <= room.y + room.h) };
+}
+function nwDrag(c, g, e) {
+  const ed = c.ui.nwEdit, b = c._frac(c._root.querySelector('.nwi'), e), dx = (b.x - g.a.x) * 100, dy = (b.y - g.a.y) * 100, r1 = (v) => Math.round(v * 10) / 10, ra = (v) => Math.round(v);
+  if (!ed) return;
+  if (g.id) ed.pos[g.id] = [r1(clamp(g.p.x + dx, 1, 99)), r1(clamp(g.p.y + dy, 1, 99))];
+  else if (g.size) Object.assign(ed.rooms[g.i], { w: ra(clamp(g.room.w + dx, 8, 100 - g.room.x)), h: ra(clamp(g.room.h + dy, 10, 100 - g.room.y)) });
+  else {
+    const x = ra(clamp(g.room.x + dx, 0, 100 - g.room.w)), y = ra(clamp(g.room.y + dy, 0, 100 - g.room.h));
+    Object.assign(ed.rooms[g.i], { x, y });
+    for (const [id, p] of g.mit) ed.pos[id] = [r1(p.x + x - g.room.x), r1(p.y + y - g.room.y)];
+  }
+  c.update(true);
+}
+function nwDrop(c, g, cancel) {
+  const ed = c.ui.nwEdit;
+  if (!ed) return;
+  if (cancel) Object.assign(ed, g.was); else { ed.past.push(g.was); if (ed.past.length > 50) ed.past.shift(); }
+  c.update(true);
+}

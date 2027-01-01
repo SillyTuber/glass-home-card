@@ -13,6 +13,7 @@ const PAGE_META = {
   cameras: { name: 'Kameras', icon: 'camera' },
   vacuum: { name: 'Saugroboter', icon: 'vacuum' },
   groupalarm: { name: 'Groupalarm', icon: 'siren' },
+  network: { name: 'Netzwerk', icon: 'mesh' },
   other: { name: 'Sonstiges', icon: 'grid' },
   settings: { name: 'Einstellungen', icon: 'gear', iconOnly: true },
 };
@@ -86,7 +87,7 @@ function collectEntities(o, out = new Set()) {
 // die Seite mit Übersicht und Räumen gibt es nur, wenn „home“ in pages steht
 function pageList(raw) {
   const own = arr(raw.pages).map((p) => (typeof p === 'string' ? { id: p } : p)).filter((p) => p && PAGE_META[p.id] && p.id !== 'settings');
-  return own.length ? own : [{ id: 'energy', name: PAGE_META.home.name, icon: PAGE_META.home.icon }, ...Object.keys(PAGE_META).filter((p) => !['home', 'energy', 'settings'].includes(p)).map((id) => ({ id }))];
+  return own.length ? own : [{ id: 'energy', name: PAGE_META.home.name, icon: PAGE_META.home.icon }, ...Object.keys(PAGE_META).filter((p) => !['home', 'energy', 'network', 'settings'].includes(p)).map((id) => ({ id }))];
 }
 // Bereiche der Einstellungen verschwinden mit ihrer Seite; „Allgemein“ und „Räume“ gehören zu keiner einzelnen
 const pageShown = (raw, id) => (id === 'bins' ? pageShown(raw, 'energy') : !PAGE_META[id]) || pageList(raw).some((p) => p.id === id && !p.hidden);
@@ -111,6 +112,7 @@ function normalize(raw) {
   c.cameras = { refresh: 10, ...cam, items: arr(cam.items).map(ent) };
   const v = raw.vacuum || {};
   c.vacuum = { ...v, rooms: arr(v.rooms), presets: arr(v.presets), modes: arr(v.modes), maintenance: arr(v.maintenance).map(ent) };
+  c.network = { view: 'plan', plan: 'vacuum', good: -75, weak: -85, ...(raw.network || {}) };
   c.planer = { days: 14, ...(raw.planer || {}) };
   c.groupalarm = raw.groupalarm ? { jump: true, show_minutes: 5, ...raw.groupalarm, light: raw.groupalarm.light === false ? null : ent(raw.groupalarm.light) } : null;
   // Das Zahnrad (Einstellungen) steht immer ganz rechts in der Leiste – ausblenden mit settings: false
