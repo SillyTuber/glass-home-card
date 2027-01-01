@@ -1,7 +1,7 @@
-/* Glass Home build:d41b7f9ffe – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
+/* Glass Home build:484e23e4c3 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
 (() => {
 'use strict';
-const BUILD = 'd41b7f9ffe';
+const BUILD = '484e23e4c3';
 /*
  * Glass Home – Tablet-Dashboard für Home Assistant
  * Eine einzelne Karte (custom:glass-home-card) mit sieben Seiten im Glas-Look.
@@ -1018,7 +1018,10 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .zb.dreh .ic{animation:spin 1.2s linear infinite}
 #stage:not(.dark) .nwm,#stage:not(.dark) .nwt{background:linear-gradient(158deg,rgba(33,58,118,.8),rgba(44,74,142,.72))}
 #stage:not(.dark) .nwi img.pl{opacity:.34}
-.nwi.vacuum .nwn span,.nwi.rooms .nwn span,.nwi.image .nwn span{max-width:116px}
+:is(.vacuum,.rooms,.image) .nwn span{max-width:138px;text-wrap:balance}
+:is(.vacuum,.rooms,.image) .nwn i{width:36px;height:36px;left:-18px;top:-18px}:is(.vacuum,.rooms,.image) .nwn.router i{width:40px;height:40px;left:-20px;top:-20px}:is(.vacuum,.rooms,.image) .nwn.br i{width:50px;height:50px;left:-25px;top:-25px}
+:is(.vacuum,.rooms,.image) .nwn i .ic{font-size:18px}:is(.vacuum,.rooms,.image) .nwn.br i .ic{font-size:25px}
+.nwn span{z-index:2}
 .nwp.ed{touch-action:none;border-radius:16px;background-image:radial-gradient(rgba(255,255,255,.2) 1px,transparent 1.5px);background-size:22px 22px}
 .nwp.ed .nwn{cursor:grab}.nwp.ed .nwl{opacity:.35}.nwn.frei i{animation:nwf 1.4s ease-in-out infinite alternate}
 @keyframes nwf{to{box-shadow:0 0 0 7px rgba(255,255,255,.3)}}
@@ -5233,6 +5236,64 @@ function nwTree(nodes) {
   return out;
 }
 
+// ---------- Platz schaffen
+// Symbole, die sich verdecken, rücken in der Anzeige auseinander; gespeichert bleibt der gewählte Platz
+const nwR = (n) => (n.id === NW_BR ? 25 : n.role === 'router' ? 20 : 18); // Radius in Punkten, wie im Stylesheet
+function nwLuft(c, nodes, pos) {
+  const px = c.ui.nwPx; if (!px) return pos;
+  const l = nodes.filter((n) => pos.has(n.id)).map((n) => { const p = pos.get(n.id); return { n, r: nwR(n), x: p.x / 100 * px[0], y: p.y / 100 * px[1] }; });
+  for (let v = 0, eng = true; v < 80 && eng; v++) {
+    eng = false;
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+      const a = l[i], b = l[j], dx = b.x - a.x || 0.1, dy = b.y - a.y || 0.1, d = Math.hypot(dx, dy), f = a.r + b.r + 5 - d;
+      if (f < 0.3) continue;
+      eng = true;
+      const t = a.n.id === NW_BR ? 0 : b.n.id === NW_BR ? 1 : 0.5;
+      a.x -= dx / d * f * t; a.y -= dy / d * f * t; b.x += dx / d * f * (1 - t); b.y += dy / d * f * (1 - t);
+    }
+  }
+  return new Map(l.map((a) => [a.n.id, { ...pos.get(a.n.id), x: a.x / px[0] * 100, y: a.y / px[1] * 100 }]));
+}
+
+// Namen suchen sich rund um ihr Symbol den Platz, an dem sie nichts verdecken: am liebsten darunter
+const NW_ORT = [[0, 1, 0], [0, -1, 5], [1, 0, 7], [-1, 0, 7], [0.5, 1, 6], [-0.5, 1, 6], [0.5, -1, 9], [-0.5, -1, 9], [1, 1, 10], [-1, 1, 10], [1, -1, 12], [-1, -1, 12], [1, 0.5, 9], [-1, 0.5, 9], [1, -0.5, 9], [-1, -0.5, 9]];
+function nwNamen(c, box) {
+  const pl = box.parentElement, W = pl.clientWidth, H = pl.clientHeight, ox = box.offsetLeft, oy = box.offsetTop;
+  const l = [...box.querySelectorAll('.nwn')].map((el) => ({ id: el.dataset.nw, s: el.querySelector('span'), x: el.offsetLeft, y: el.offsetTop, r: el.querySelector('i').offsetWidth / 2 })).filter((n) => n.s);
+  if (!l.length || !W) return;
+  for (const n of l) { // umbrochene Namen auf ihre wirkliche Breite bringen
+    n.s.style.width = ''; n.w = n.s.offsetWidth; n.h = n.s.offsetHeight;
+    if (n.h > 26) { const g = document.createRange(); g.selectNodeContents(n.s); const k = n.s.getBoundingClientRect().width / n.w || 1, m = Math.ceil(g.getBoundingClientRect().width / k) + 18; if (m < n.w) { n.s.style.width = `${m}px`; if (n.s.offsetHeight > n.h) n.s.style.width = ''; else n.w = m; } }
+  }
+  const key = JSON.stringify([W, H, ox, oy, l.map((n) => [n.id, n.x, n.y, n.w, n.h])]);
+  let wahl = c.ui.nwOrt?.key === key ? c.ui.nwOrt.wahl : null;
+  const kasten = (n, [a, b]) => { const g = 3, schraeg = Math.abs(a) === 1 && Math.abs(b) === 1 ? 0.72 : 1; return { x: n.x + (Math.abs(a) === 1 ? a * (n.r * schraeg + g + n.w / 2) : a * (n.w / 2)) - n.w / 2, y: n.y + (Math.abs(b) === 1 ? b * (n.r * schraeg + g + n.h / 2) : b * (n.h / 2)) - n.h / 2, w: n.w, h: n.h }; };
+  const ueber = (p, q, d = 2) => Math.max(0, Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x) + d) * Math.max(0, Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y) + d);
+  if (!wahl && c._drag?.nw && c.ui.nwOrt) wahl = l.map((n) => c.ui.nwOrt.wahl[c.ui.nwOrt.ids.indexOf(n.id)] || 0); // beim Ziehen springt nichts
+  else if (!wahl) {
+    const strich = [...box.querySelectorAll('.nwl path:not(.nl)')].map((p) => { const z = p.getAttribute('d').match(/-?[\d.]+/g).map(Number); return [z[0] / 100 * box.clientWidth, z[1] / 100 * box.clientHeight, z[2] / 100 * box.clientWidth, z[3] / 100 * box.clientHeight]; });
+    const titel = [...box.querySelectorAll('.nwr b')].map((b) => ({ x: b.parentElement.offsetLeft + b.offsetLeft, y: b.parentElement.offsetTop + b.offsetTop, w: b.offsetWidth, h: b.offsetHeight }));
+    const hinter = (k, [x1, y1, x2, y2]) => { let a = 0, b = 1; for (const [o, d, von, bis] of [[x1, x2 - x1, k.x, k.x + k.w], [y1, y2 - y1, k.y, k.y + k.h]]) { if (!d) { if (o < von || o > bis) return 0; continue; } const s = (von - o) / d, t = (bis - o) / d; a = Math.max(a, Math.min(s, t)); b = Math.min(b, Math.max(s, t)); } return b > a ? (b - a) * Math.hypot(x2 - x1, y2 - y1) : 0; };
+    const fest = l.map((n) => NW_ORT.map((o) => { // was unabhängig von den anderen Namen stört
+      const k = kasten(n, o), raus = Math.max(0, -ox - k.x) + Math.max(0, k.x + k.w + ox - W) + Math.max(0, -oy - 10 - k.y) + Math.max(0, k.y + k.h + oy - H - 4);
+      return { k, t: o[2] + raus * 60 + l.reduce((t, m) => t + (m === n ? 0 : ueber(k, { x: m.x - m.r, y: m.y - m.r, w: m.r * 2, h: m.r * 2 }) * 6), 0) + titel.reduce((t, b) => t + ueber(k, b) * 2, 0) + strich.reduce((t, g) => t + hinter(k, g) * 0.22, 0) };
+    }));
+    let z = 11, best = null; const wuerfel = () => (z = (z * 16807) % 2147483647) / 2147483647;
+    for (let v = 0, n = l.length > 30 ? 8 : 40; v < n; v++) {
+      const w = l.map(() => (v ? Math.floor(wuerfel() * NW_ORT.length) : 0));
+      for (let u = 0, neu = true; u < 12 && neu; u++) {
+        neu = false;
+        l.forEach((_, i) => { let bi = w[i], bt = Infinity; NW_ORT.forEach((__, o) => { let t = fest[i][o].t; for (let j = 0; j < l.length; j++) if (j !== i) t += ueber(fest[i][o].k, fest[j][w[j]].k) * 3; if (t < bt - 1e-6) { bt = t; bi = o; } }); if (bi !== w[i]) { w[i] = bi; neu = true; } });
+      }
+      let t = 0; w.forEach((o, i) => { t += fest[i][o].t; for (let j = i + 1; j < l.length; j++) t += ueber(fest[i][o].k, fest[j][w[j]].k) * 3; });
+      if (!best || t < best.t) best = { t, w };
+    }
+    wahl = best.w;
+  }
+  if (!c._drag?.nw) c.ui.nwOrt = { key, wahl, ids: l.map((n) => n.id) };
+  l.forEach((n, i) => { const k = kasten(n, NW_ORT[wahl[i]]); Object.assign(n.s.style, { left: `${k.x - n.x}px`, top: `${k.y - n.y}px`, transform: 'none' }); });
+}
+
 // ---------- Zeichnen
 const nwBars = (c, rssi) => { const q = nwQ(c, rssi), n = { good: 3, fair: 2, poor: 1, none: 0 }[q]; return `<i class="nwb" style="--q:${NW_COL[q]}">${[1, 2, 3].map((i) => `<s class="${i <= n ? 'on' : ''}"></s>`).join('')}</i>`; };
 
@@ -5252,7 +5313,7 @@ function nwScene(c, d, pos, edit, art = '') {
 }
 
 function nwPlan(c, d) {
-  const src = nwSrc(c), edit = !!c.ui.nwEdit, pos = nwPos(c, d.nodes), plain = c.cfg.network.tint !== 'color';
+  const src = nwSrc(c), edit = !!c.ui.nwEdit, pos = edit ? nwPos(c, d.nodes) : nwLuft(c, d.nodes, nwPos(c, d.nodes)), plain = c.cfg.network.tint !== 'color';
   let bg = '', url = null;
   if (src === 'rooms') bg = nwRooms(c).map((r, i) => `<div class="nwr${edit ? ' ed' : ''}" data-nwr="${i}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"><b>${esc(r.name || c._hass.areas?.[r.area]?.name || '')}</b>${edit ? '<u data-nwz></u>' : ''}</div>`).join('');
   else {
@@ -5312,7 +5373,13 @@ PAGES.network = {
   after(c) {
     const box = c._root.querySelector('.nwi'), img = box?.querySelector('img');
     if (!box) return;
-    if (!img) { box.removeAttribute('style'); return; }
+    const namen = () => {
+      if (box.classList.contains('baum')) return;
+      const px = [box.clientWidth, box.clientHeight];
+      if (!box.classList.contains('radar') && px[0] && String(px) !== String(c.ui.nwPx)) { c.ui.nwPx = px; setTimeout(() => c.update(true)); }
+      nwNamen(c, box);
+    };
+    if (!img) { box.removeAttribute('style'); namen(); return; }
     const fit = () => {
       if (!box.parentElement) return; // inzwischen ein anderes Design
       const nw = img.naturalWidth, nh = img.naturalHeight, W = box.parentElement.clientWidth, H = box.parentElement.clientHeight - 30; // unten Platz für Namen
@@ -5320,6 +5387,7 @@ PAGES.network = {
       if (c.ui.nwKey !== img.src) { c.ui.nwKey = img.src; const b = trimBox(img), neu = JSON.stringify(b) !== JSON.stringify(c.ui.nwBox); c.ui.nwBox = b; if (neu) setTimeout(() => c.update(true)); }
       const b = c.ui.nwBox || { x0: 0, y0: 0, x1: 1, y1: 1 }, bw = (b.x1 - b.x0) * nw, bh = (b.y1 - b.y0) * nh, s = Math.min(W / bw, H / bh);
       Object.assign(box.style, { width: `${nw * s}px`, height: `${nh * s}px`, left: `${(W - bw * s) / 2 - b.x0 * nw * s}px`, top: `${(H - bh * s) / 2 - b.y0 * nh * s}px` });
+      namen();
     };
     if (img.complete) fit(); else img.onload = fit;
   },

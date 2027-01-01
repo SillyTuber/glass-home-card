@@ -902,7 +902,10 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .zb.dreh .ic{animation:spin 1.2s linear infinite}
 #stage:not(.dark) .nwm,#stage:not(.dark) .nwt{background:linear-gradient(158deg,rgba(33,58,118,.8),rgba(44,74,142,.72))}
 #stage:not(.dark) .nwi img.pl{opacity:.34}
-.nwi.vacuum .nwn span,.nwi.rooms .nwn span,.nwi.image .nwn span{max-width:116px}
+:is(.vacuum,.rooms,.image) .nwn span{max-width:138px;text-wrap:balance}
+:is(.vacuum,.rooms,.image) .nwn i{width:36px;height:36px;left:-18px;top:-18px}:is(.vacuum,.rooms,.image) .nwn.router i{width:40px;height:40px;left:-20px;top:-20px}:is(.vacuum,.rooms,.image) .nwn.br i{width:50px;height:50px;left:-25px;top:-25px}
+:is(.vacuum,.rooms,.image) .nwn i .ic{font-size:18px}:is(.vacuum,.rooms,.image) .nwn.br i .ic{font-size:25px}
+.nwn span{z-index:2}
 .nwp.ed{touch-action:none;border-radius:16px;background-image:radial-gradient(rgba(255,255,255,.2) 1px,transparent 1.5px);background-size:22px 22px}
 .nwp.ed .nwn{cursor:grab}.nwp.ed .nwl{opacity:.35}.nwn.frei i{animation:nwf 1.4s ease-in-out infinite alternate}
 @keyframes nwf{to{box-shadow:0 0 0 7px rgba(255,255,255,.3)}}
