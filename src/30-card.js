@@ -173,6 +173,7 @@ class GlassHomeCard extends HTMLElement {
       clearTimeout(this._keepS);
       this._keepS = setTimeout(() => this._keep(), 200);
     }, { capture: true, passive: true });
+    st.addEventListener('wheel', (e) => vlWheel(this, e), { passive: false });
     st.addEventListener('contextmenu', (e) => e.preventDefault());
     st.addEventListener('keydown', (e) => {
       this._lastAct = Date.now();
@@ -844,6 +845,7 @@ class GlassHomeCard extends HTMLElement {
     this._lastAct = Date.now();
     this._held = false;
     clearTimeout(this._holdT);
+    if (vlDown(this, e)) return;
     const win = e.target.closest?.('.win[data-cover]');
     if (win) this._drag = { id: win.dataset.cover, y: e.clientY, el: win, on: false };
     const zw = e.target.closest?.('.mapw.zoning');
@@ -866,6 +868,7 @@ class GlassHomeCard extends HTMLElement {
   }
 
   _move(e) {
+    if (vlMove(this, e)) return;
     const d = this._drag;
     if (!d) return;
     if (d.map) {
@@ -910,6 +913,7 @@ class GlassHomeCard extends HTMLElement {
   }
 
   _up(e, cancel) {
+    if (vlUp(this, e)) return;
     clearTimeout(this._holdT);
     const d = this._drag;
     this._drag = null;

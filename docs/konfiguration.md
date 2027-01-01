@@ -133,6 +133,11 @@ Zwei Ansichten, umschaltbar über das Zahnrad: **Szene** (Haus mit echtem Sonnen
 **Kreise**. Gezeigt wird nur, was zugeordnet ist. Antippen öffnet ein Fenster mit Jetzt, Heute, Kosten und Verlauf (heute, 7 und
 30 Tage aus der Langzeitstatistik); beim Haus stehen dort auch die Räume.
 
+Der Verlauf lässt sich anfassen: Ein Finger (oder die Maus darüber) zeigt Wert und Uhrzeit. Zwei Finger, kurz halten und ziehen
+oder Ziehen mit der Maus markiert einen Bereich, der beim Loslassen groß wird und seinen Verbrauch samt Kosten zeigt. Im
+Ausschnitt zoomen und schieben zwei Finger wie auf einer Karte, am PC das Mausrad. Zurück geht es durch Herauszoomen, doppeltes
+Antippen oder „Zurücksetzen“.
+
 Zugeordnet wird über das Zahnrad unter „Übersicht“: Netz, Solar, Speicher, Haus, Auto 1, Auto 2, Wasser und Gas haben je
 eigene Entitäten und bis auf das Netz einen Namen (dort steht immer Bezug, Einspeisung oder Netz). Das zweite Auto erscheint, sobald ihm etwas zugeordnet ist. Alle Sensoren mit `device_class: power`
 werden von selbst gefunden und zählen ohne weitere Angabe je nach Name, sonst zum Haus. Gespeichert werden nur Abweichungen:
@@ -140,6 +145,7 @@ werden von selbst gefunden und zählen ohne weitere Angabe je nach Name, sonst z
 ```yaml
 energy:
   design: scene                            # scene = Szene, circles = Kreise
+  graph: leiste                            # Verlauf: schlicht, leiste (mit Übersicht darunter) oder gross (ganze Breite, gestern dahinter)
   house: landhaus                          # Haus in der Szene: landhaus, einfamilienhaus, klassisch, modern oder stadthaus
   motion: true                             # false = Himmel und Wetter stehen still (schont schwache Tablets)
   season: true                             # Landschaft und Licht folgen Jahreszeit und Temperatur (Reif unter 3°), false = aus

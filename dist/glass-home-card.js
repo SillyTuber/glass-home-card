@@ -1,7 +1,7 @@
-/* Glass Home build:484e23e4c3 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
+/* Glass Home build:ef2d0cbc25 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
 (() => {
 'use strict';
-const BUILD = '484e23e4c3';
+const BUILD = 'ef2d0cbc25';
 /*
  * Glass Home – Tablet-Dashboard für Home Assistant
  * Eine einzelne Karte (custom:glass-home-card) mit sieben Seiten im Glas-Look.
@@ -927,6 +927,16 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .emit{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:center;flex:none}
 .ebld{text-align:center}.ebld svg{width:210px;display:block;margin:0 auto 4px;overflow:visible}.ebld strong{font-size:28px;display:block;line-height:1.1}.ebld span{font-size:14px;opacity:.9}
 .ecv{width:100%;display:block;overflow:visible}.ecv text{fill:#fff;font-size:13px;font-weight:500}
+.vl{min-width:0;flex:none}.vlp{touch-action:none;cursor:crosshair}.vlp svg{pointer-events:none}
+.vlk{display:flex;align-items:baseline;gap:12px;height:40px;white-space:nowrap;font-variant-numeric:tabular-nums}.enpop .vlk strong{font-size:27px;font-weight:500;line-height:38px}
+.vlk span{font-size:15.5px;font-weight:500}.vlk em{font-style:normal;font-size:14.5px;opacity:.85}.enpop .vlk em small{font-size:.8em}.vlk em u{display:inline-block;width:22px;border-top:2px dashed #fff;margin:0 7px 4px 0}
+.vlb{margin-left:auto;display:flex;gap:6px;align-self:flex-start}.vlb button{height:36px;min-width:36px;border:0;border-radius:18px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:14px;font-weight:500;padding:0 9px}.vlb .mt{padding:0 14px 0 11px}.vlb .ic{font-size:17px}
+.ecv .li{fill:none;stroke-width:3;stroke-linejoin:round}.ecv .da{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:3 5;opacity:.55}.ecv .gi{stroke:#fff;stroke-opacity:.12}.ecv .ach{font-size:12px;fill:#d5def2;paint-order:stroke;stroke:#22376f;stroke-width:4px;stroke-linejoin:round}
+.ecv .cu{stroke:#fff;stroke-width:1.5;opacity:.9}.ecv .ma{fill:#fff;opacity:.14}.ecv .mr{stroke:#fff;stroke-width:2}
+.vls{position:relative;height:38px;margin-top:10px;border-radius:10px;background:rgba(255,255,255,.07);touch-action:none;cursor:pointer}.vls svg{position:absolute;inset:0;width:100%;height:100%;opacity:.55;pointer-events:none;border-radius:10px}
+.vls i{position:absolute;top:0;bottom:0;background:rgba(14,24,54,.6);pointer-events:none}.vls b{position:absolute;top:0;bottom:0;border:2px solid #fff;border-radius:10px;pointer-events:none}
+.vls b::before,.vls b::after{content:'';position:absolute;top:50%;width:10px;height:22px;margin-top:-11px;border-radius:5px;background:#fff}.vls b::before{left:-6px}.vls b::after{right:-6px}
+.seg.gr3{width:330px}
 .efkt{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px;flex:none}
 .efkt>div{background:rgba(255,255,255,.09);border-radius:16px;padding:10px 15px;min-height:76px;min-width:0}
 .efkt span{font-size:13.5px;opacity:.9;white-space:nowrap}.efkt>div>span{display:block}
@@ -1408,6 +1418,7 @@ class GlassHomeCard extends HTMLElement {
       clearTimeout(this._keepS);
       this._keepS = setTimeout(() => this._keep(), 200);
     }, { capture: true, passive: true });
+    st.addEventListener('wheel', (e) => vlWheel(this, e), { passive: false });
     st.addEventListener('contextmenu', (e) => e.preventDefault());
     st.addEventListener('keydown', (e) => {
       this._lastAct = Date.now();
@@ -2079,6 +2090,7 @@ class GlassHomeCard extends HTMLElement {
     this._lastAct = Date.now();
     this._held = false;
     clearTimeout(this._holdT);
+    if (vlDown(this, e)) return;
     const win = e.target.closest?.('.win[data-cover]');
     if (win) this._drag = { id: win.dataset.cover, y: e.clientY, el: win, on: false };
     const zw = e.target.closest?.('.mapw.zoning');
@@ -2101,6 +2113,7 @@ class GlassHomeCard extends HTMLElement {
   }
 
   _move(e) {
+    if (vlMove(this, e)) return;
     const d = this._drag;
     if (!d) return;
     if (d.map) {
@@ -2145,6 +2158,7 @@ class GlassHomeCard extends HTMLElement {
   }
 
   _up(e, cancel) {
+    if (vlUp(this, e)) return;
     clearTimeout(this._holdT);
     const d = this._drag;
     this._drag = null;
@@ -4309,6 +4323,190 @@ ACTIONS.roomclose = (c) => {
   c._roomT = setTimeout(() => { c.ui.room = null; c.ui.roomOut = false; c.update(true); }, 170);
 };
 
+// ---------------------------------------------------------------- Verlauf zum Anfassen
+// Ein Finger oder die Maus darüber: Wert und Uhrzeit. Zwei Finger, kurz halten und ziehen oder mit der Maus ziehen: Bereich markieren, beim Loslassen wird er groß.
+// Im Ausschnitt zoomen und schieben zwei Finger wie auf einer Karte. Doppelt tippen oder „Zurücksetzen“ zeigt wieder alles.
+// energy.graph: leiste (Standard) | schlicht | gross
+const VL_ART = { schlicht: 'Schlicht', leiste: 'Mit Leiste', gross: 'Groß' };
+const VL_MIN = 6e4, VL_TAG = 864e5, VL_TICK = [5, 10, 15, 30, 60, 120, 180, 240, 360, 720, 1440, 2880, 7200, 10080].map((x) => x * VL_MIN);
+
+// Zustand je Zeitspanne: win = Ausschnitt, mark = markierter Bereich, at = Stelle unter dem Finger
+function vlS(c, key) {
+  if (c.ui.vl?.key !== key) c.ui.vl = { key, win: null, mark: null, at: null };
+  return c.ui.vl;
+}
+const vlWin = (s, S) => s.win || [S.t0, S.t1];
+const vlBusy = (c) => !!c._vlP?.size || Date.now() - (c._vlRad || 0) < 350;
+const vlNah = (p, t) => { let a = 0, b = p.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (p[m][0] < t) a = m; else b = m; } return p.length && Math.abs(p[a][0] - t) <= Math.abs(p[b][0] - t) ? a : b; };
+const vlHoch = (v) => { const e = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((x) => x * e).find((x) => x >= v * 0.999); };
+
+// S: { key, W, H, t0, t1, bis, eng: kleinster Ausschnitt, raster(a, b): Schritt beim Markieren, linien(a, b) → [{ p: [[t, v]], c, dash }], punkt(t, a, b), bereich(a, b), ruhe(), skala(v), strich(t, Schritt, Ausschnitt?), max?, min?, art }
+function vlHtml(c, S) {
+  c._vl = S;
+  return `<div class="vl ${S.art}" data-vl>${vlInner(c, S)}</div>`;
+}
+function vlInner(c, S) {
+  const s = vlS(c, S.key), { W, H } = S, B = H - 22, [a, b] = vlWin(s, S), X = (t) => ((t - a) / (b - a)) * W, f = (v) => v.toFixed(1), tx = (x, t, k = 'middle') => `<text x="${f(x)}" y="${H - 3}" text-anchor="${k}">${t}</text>`;
+  const k = s.at !== null ? S.punkt(s.at, a, b) : s.mark ? S.bereich(...s.mark) : s.win ? S.bereich(a, b) : S.ruhe?.();
+  const kn = (act, i, n, t = '') => `<button class="${t ? 'mt' : ''}" data-act="${act}" aria-label="${n}">${ic(i)}${t}</button>`;
+  const kopf = `<div class="vlk"><strong>${k ? k.v : ''}</strong>${k ? `<span>${k.t}</span>${k.z ? `<em>${k.z}</em>` : ''}` : ''}<div class="vlb">${s.win ? `${kn('vlgeh:-1', 'left', 'Früher')}${kn('vlgeh:1', 'right', 'Später')}${kn('vlall', 'x', 'Zurücksetzen', 'Zurücksetzen')}` : ''}</div></div>`;
+  let g = '', dot = '';
+  {
+    const l = S.linien(a, b).map((o) => ({ ...o, p: o.p.filter((p, i) => (o.p[i + 1]?.[0] ?? p[0]) >= a && (o.p[i - 1]?.[0] ?? p[0]) <= b) })), sicht = l.flatMap((o) => o.p.filter((p) => p[0] >= a && p[0] <= b).map((p) => p[1]));
+    const mx = S.max || vlHoch(Math.max(S.min || 0.01, ...sicht)), Y = (v) => B - 1 - clamp(v / mx, 0, 1) * (B - 16);
+    g += [1, 0.5].map((q) => `<path class="gi" d="M0 ${f(Y(mx * q))}H${W}"/><text class="ach" x="${W}" y="${f(Y(mx * q) - 4)}" text-anchor="end">${S.skala(mx * q)}</text>`).join('');
+    const zug = l.map((o) => { if (o.p.length < 2) return ''; const d = o.p.map(([t, v], i) => `${i ? 'L' : 'M'}${f(X(t))} ${f(Y(v))}`).join(''); return o.dash ? `<path class="da" d="${d}"/>` : `<path d="${d}L${f(X(o.p.at(-1)[0]))} ${B}L${f(X(o.p[0][0]))} ${B}Z" fill="${o.c}" fill-opacity=".2"/><path class="li" d="${d}" stroke="${o.c}"/>`; }).join('');
+    const x = s.at !== null ? clamp(X(s.at), 0, W) : W, kl = (id, x0, x1) => `<clipPath id="${id}"><rect x="${f(x0)}" y="-8" width="${f(Math.max(0, x1 - x0))}" height="${H}"/></clipPath>`;
+    g += `<defs>${kl('vl1', 0, x)}${kl('vl2', x, W)}</defs>`;
+    if (s.mark) { const m0 = clamp(X(s.mark[0]), 0, W), m1 = clamp(X(s.mark[1]), 0, W); g += `<rect class="ma" x="${f(m0)}" y="0" width="${f(m1 - m0)}" height="${B}"/><path class="mr" d="M${f(m0)} 0V${B}M${f(m1)} 0V${B}"/>`; }
+    g += `<g clip-path="url(#vl1)">${zug}</g>${s.at !== null ? `<g clip-path="url(#vl2)" opacity=".3">${zug}</g>` : ''}`;
+    if (s.at !== null) { dot = `<path class="cu" d="M${f(x)} 0V${B}"/>`; for (const o of l) if (o.p.length && !o.dash) { const p = o.p[vlNah(o.p, s.at)]; dot += `<circle cx="${f(x)}" cy="${f(Y(p[1]))}" r="6.5" fill="#fff" stroke="${o.c}" stroke-width="3"/>`; } }
+    else { const p = l.at(-1)?.p.at(-1); if (p && p[0] >= a && p[0] <= b && vlGrenze(S) <= b) dot = `<circle cx="${f(X(p[0]))}" cy="${f(Y(p[1]))}" r="6" fill="#fff"/>`; }
+    const st = VL_TICK.find((q) => q >= (S.tick || 0) && (b - a) / q <= (W > 800 ? 9 : 7)) || VL_TICK.at(-1), mitte = st >= VL_TAG ? VL_TAG / 2 : 0; // ganze Tage stehen mittig unter ihrem Tag
+    for (let t = S.t0 + Math.ceil((a - S.t0) / st) * st; t + mitte <= b + 1; t += st) { const xx = X(t + mitte); g += tx(xx, S.strich(t + mitte, st, !!s.win), xx < 14 ? 'start' : xx > W - 14 ? 'end' : 'middle'); }
+  }
+  return `${kopf}<div class="vlp"><svg class="ecv" viewBox="0 0 ${W} ${H}"><path d="M0 ${B}H${W}" stroke="#fff" stroke-opacity=".28"/>${g}${dot}</svg></div>${S.art !== 'schlicht' ? vlLeiste(s, S, a, b) : ''}`;
+}
+// Der ganze Tag im Kleinen, darauf der Ausschnitt mit zwei Griffen
+function vlLeiste(s, S, a, b) {
+  const q = (t) => ((t - S.t0) / (S.t1 - S.t0)) * 100, l = S.linien(S.t0, S.t1).filter((o) => !o.dash), mx = Math.max(0.01, S.max || 0, ...l.flatMap((o) => o.p.map((p) => p[1])));
+  const d = l.map((o) => (o.p.length < 2 ? '' : `<path d="${o.p.map(([t, v], i) => `${i ? 'L' : 'M'}${q(t).toFixed(2)} ${(30 - (v / mx) * 26).toFixed(1)}`).join('')}L${q(o.p.at(-1)[0]).toFixed(2)} 30L${q(o.p[0][0]).toFixed(2)} 30Z" fill="${o.c}"/>`)).join('');
+  return `<div class="vls"><svg viewBox="0 0 100 30" preserveAspectRatio="none">${d}</svg><i style="left:0;width:${q(a).toFixed(2)}%"></i><i style="right:0;width:${(100 - q(b)).toFixed(2)}%"></i><b style="left:${q(a).toFixed(2)}%;width:${(q(b) - q(a)).toFixed(2)}%"></b></div>`;
+}
+
+// ---------- Bedienung. Gezeichnet wird dabei nur der Graph, nicht die ganze Seite
+function vlNeu(c) {
+  const el = c._sheet?.querySelector('[data-vl]');
+  if (!el || !c._vl) return;
+  const n = el.cloneNode(false);
+  n.innerHTML = vlInner(c, c._vl);
+  morph(el, n);
+}
+const vlGrenze = (S) => Math.min(S.t1, S.bis ?? S.t1);
+function vlT(c, S, e, sel = '.vlp') {
+  const el = c._sheet.querySelector(`[data-vl] ${sel}`), [a, b] = sel === '.vls' ? [S.t0, S.t1] : vlWin(vlS(c, S.key), S);
+  return a + c._frac(el, e).x * (b - a);
+}
+function vlMark(c, S, x, y) {
+  const s = vlS(c, S.key), [a, b] = vlWin(s, S), r = S.raster(a, b), lo = Math.min(x, y), hi = Math.max(x, y), g = vlGrenze(S);
+  s.mark = r >= VL_TAG ? [S.t0 + Math.floor((clamp(lo, a, S.t1 - 1) - S.t0) / r) * r, S.t0 + Math.ceil((clamp(hi, a + 1, S.t1) - S.t0) / r) * r] : [S.t0 + Math.round((clamp(lo, a, g) - S.t0) / r) * r, S.t0 + Math.round((clamp(hi, a, g) - S.t0) / r) * r];
+}
+function vlFenster(S, a, b) {
+  const w = clamp(b - a, S.eng, S.t1 - S.t0), x = clamp(a, S.t0, S.t1 - w);
+  return w >= (S.t1 - S.t0) * 0.98 ? null : [x, x + w];
+}
+function vlDown(c, e) {
+  const S = c._vl, el = S && e.target.closest?.('[data-vl]'), wo = el && e.target.closest('.vlp,.vls');
+  if (!wo) return false;
+  if (e.pointerType === 'mouse' && e.button) return true;
+  const s = vlS(c, S.key), P = (c._vlP ||= new Map());
+  try { el.setPointerCapture(e.pointerId); } catch (_) { /* egal */ }
+  if (wo.classList.contains('vls')) {
+    const t = vlT(c, S, e, '.vls'), [a, b] = vlWin(s, S), rand = (S.t1 - S.t0) * 0.035;
+    P.set(e.pointerId, t);
+    c._vlG = { m: Math.abs(t - a) < rand ? 'links' : Math.abs(t - b) < rand ? 'rechts' : s.win && t > a && t < b ? 'schieben' : 'neu', t, a, b };
+    return true;
+  }
+  const t = vlT(c, S, e);
+  P.set(e.pointerId, t);
+  if (P.size === 2) {
+    clearTimeout(c._vlH); c._vlTap = null; s.at = s.mark = null;
+    if (s.win) c._vlG = { m: 'kneif', ids: [...P.keys()], t: [...P.values()], f: [...P.values()].map((x) => (x - s.win[0]) / (s.win[1] - s.win[0])) };
+    else { c._vlG = { m: 'zwei' }; vlMark(c, S, ...P.values()); }
+    vlNeu(c);
+    return true;
+  }
+  if (P.size > 2) return true;
+  const maus = e.pointerType === 'mouse', jetzt = Date.now();
+  if (c._vlTap && jetzt - c._vlTap.z < 320 && Math.hypot(e.clientX - c._vlTap.x, e.clientY - c._vlTap.y) < 24) { s.win = s.mark = null; c._vlTap = null; }
+  else c._vlTap = { z: jetzt, x: e.clientX, y: e.clientY };
+  const g = (c._vlG = { m: maus ? 'maus' : 'fahren', t, x: e.clientX, y: e.clientY });
+  s.at = Math.min(t, vlGrenze(S));
+  clearTimeout(c._vlH);
+  if (!maus) c._vlH = setTimeout(() => { if (c._vlG === g && !g.weit) { g.m = 'mark'; s.at = null; c.haptic('medium'); vlMark(c, S, g.t, g.t); vlNeu(c); } }, 380);
+  vlNeu(c);
+  return true;
+}
+function vlMove(c, e) {
+  const S = c._vl; if (!S) return false;
+  const s = vlS(c, S.key), P = c._vlP, g = c._vlG;
+  if (!P?.has(e.pointerId)) { // Maus ohne Taste: nur ablesen
+    if (e.pointerType !== 'mouse' || P?.size) return false;
+    const drin = !!e.target.closest?.('[data-vl] .vlp');
+    if (drin) { s.at = Math.min(vlT(c, S, e), vlGrenze(S)); vlNeu(c); } else if (s.at !== null) { s.at = null; vlNeu(c); }
+    return drin;
+  }
+  if (['links', 'rechts', 'schieben', 'neu'].includes(g?.m)) {
+    const t = vlT(c, S, e, '.vls'), d = t - g.t, min = S.eng;
+    s.mark = null;
+    if (g.m === 'neu') { if (Math.abs(d) > min) s.win = vlFenster(S, Math.min(t, g.t), Math.max(t, g.t)); }
+    else s.win = g.m === 'links' ? vlFenster(S, Math.min(t, g.b - min), g.b) : g.m === 'rechts' ? vlFenster(S, g.a, Math.max(t, g.a + min)) : vlFenster(S, g.a + d, g.b + d);
+    vlNeu(c);
+    return true;
+  }
+  if (g?.m === 'kneif') { // die beiden Stellen bleiben unter den Fingern
+    const i = g.ids.indexOf(e.pointerId); if (i < 0) return true;
+    g.f[i] = c._frac(c._sheet.querySelector('[data-vl] .vlp'), e).x;
+    const d = g.f[1] - g.f[0], w = (g.t[1] - g.t[0]) / d;
+    if (Math.abs(d) > 0.02 && w > 0) { s.win = vlFenster(S, g.t[0] - g.f[0] * w, g.t[0] + (1 - g.f[0]) * w); vlNeu(c); }
+    return true;
+  }
+  const t = vlT(c, S, e);
+  P.set(e.pointerId, t);
+  if (!g || g.m === 'fertig') return true;
+  if (g.m === 'zwei') { if (P.size > 1) vlMark(c, S, ...P.values()); }
+  else {
+    if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 7) { if (!g.weit) { g.weit = true; c._vlTap = null; } if (g.m === 'maus') g.m = 'mark'; }
+    if (g.m === 'mark') { s.at = null; vlMark(c, S, g.t, t); } else s.at = Math.min(t, vlGrenze(S));
+  }
+  vlNeu(c);
+  return true;
+}
+function vlUp(c, e) {
+  const P = c._vlP, S = c._vl;
+  if (!P?.has(e.pointerId)) return false;
+  P.delete(e.pointerId);
+  clearTimeout(c._vlH);
+  const g = c._vlG;
+  if (g?.m === 'zwei' || g?.m === 'kneif') c._vlG = { m: 'fertig' };
+  if (P.size) return true;
+  c._vlG = null;
+  if (!S) return true;
+  const s = vlS(c, S.key);
+  if (e.pointerType !== 'mouse' || g?.m === 'mark') s.at = null;
+  if (s.mark) { // Markiertes gleich groß zeigen; ein Zucken zählt nicht
+    const [a, b] = vlWin(s, S), [x, y] = s.mark, m = (x + y) / 2, h = Math.max(y - x, S.eng) / 2;
+    if (y - x > (b - a) * 0.015) s.win = vlFenster(S, m - h, m + h);
+    s.mark = null;
+  }
+  c.update(true); // erst jetzt feinere Werte für den Ausschnitt holen
+  return true;
+}
+// Mausrad: vergrößern um die Stelle unter dem Zeiger, seitlich oder mit Umschalttaste verschieben
+function vlWheel(c, e) {
+  const S = c._vl;
+  if (!S || !e.target.closest?.('[data-vl]')) return;
+  e.preventDefault();
+  const s = vlS(c, S.key), [a, b] = vlWin(s, S), t = vlT(c, S, e), q = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY), d = (e.deltaX || e.deltaY) * (b - a) / 900, k = e.deltaY > 0 ? 1.2 : 1 / 1.2;
+  s.win = q ? (s.win ? vlFenster(S, a + d, b + d) : null) : vlFenster(S, t - (t - a) * k, t + (b - t) * k);
+  s.mark = null;
+  c._vlRad = Date.now();
+  clearTimeout(c._vlW); c._vlW = setTimeout(() => c.update(true), 400);
+  vlNeu(c);
+}
+ACTIONS.vlall = (c) => { if (c.ui.vl) c.ui.vl.win = c.ui.vl.mark = null; c.update(true); };
+ACTIONS.vlgeh = (c, n) => { const S = c._vl, s = S && vlS(c, S.key); if (!s?.win) return; const d = (s.win[1] - s.win[0]) * 0.6 * Number(n); s.win = vlFenster(S, s.win[0] + d, s.win[1] + d); c.update(true); };
+
+// Einzelne Messwerte eines Sensors für einen kleinen Ausschnitt, gemittelt auf die Breite des Graphen
+async function vlRoh(c, id, a, b, f) {
+  const e = Math.min(b, Date.now()), r = await c._hass.callWS({ type: 'history/history_during_period', start_time: new Date(a).toISOString(), end_time: new Date(e).toISOString(), entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false });
+  const l = (r?.[id] || []).filter((x) => isNum(x.s)).map((x) => [Math.max(a, (x.lu ?? x.lc) * 1000), f(Number(x.s))]), br = Math.max(1, (b - a) / 500), m = new Map();
+  for (const [t, v] of l) { const k = Math.floor((t - a) / br), o = m.get(k) || [0, 0, 0]; m.set(k, [o[0] + t, o[1] + v, o[2] + 1]); }
+  const p = [...m.values()].map(([t, v, n]) => [t / n, v / n]);
+  if (p.length) p.push([e, l.at(-1)[1]]);
+  return p;
+}
+
 // ---------------------------------------------------------------- Energie: weitere Hausdesigns
 // energy.house: landhaus (steht in der Szene, Standard) | einfamilienhaus | klassisch | modern | stadthaus
 // Maße wie beim Landhaus: Boden bei y 680, Maßstab 0,4. Zwischen x 260 und 980 muss Wand stehen, dort kommen die Leitungen an.
@@ -5640,7 +5838,7 @@ async function enTage(c, id, start) {
 
 // ---------- Heute und die letzten 30 Tage aus der Langzeitstatistik von Home Assistant (nur lesen)
 const enKey = (c) => hash(JSON.stringify([c.cfg.energy.devices, c.cfg.energy.slots]));
-async function enStat(c, start, period) {
+async function enStat(c, start, period, fein) {
   const { L, meter } = enLiveBase(c), sl = (k) => enSlot(c, k), ids = new Set(), need = meter || sl('grid').energy;
   for (const k of ['grid', 'solar', 'battery', 'car', 'car2', ...(need ? [] : ['home'])]) for (const d of L[k]) ids.add(d.entity);
   for (const k in EN_SLOTS) for (const f of ['energy', 'energy_out', 'flow']) if (sl(k)[f]) ids.add(sl(k)[f]);
@@ -5649,7 +5847,7 @@ async function enStat(c, start, period) {
   const r = await c._hass.callWS({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), statistic_ids: [...ids], period, types: ['mean', 'change', 'state'], units: { power: 'W', energy: 'kWh', volume: 'm³', volume_flow_rate: 'm³/h' } });
   const H = { '5minute': 1 / 12, hour: 1, day: 24 }[period], rows = new Map(), stand = Object.keys(EN_SLOTS).flatMap((k) => [sl(k).energy, sl(k).energy_out]).filter(Boolean);
   // Zähler, für die Home Assistant keine Statistik führt (ohne state_class): Stände aus dem Verlauf
-  await Promise.all(stand.filter((id) => !r[id]?.length && c._hass.states[id]).map(async (id) => { try { r[id] = await (period === '5minute' ? enAbschnitte(c, id, +start, Date.now(), 3e5) : enTage(c, id, start)); } catch (e) { /* ohne Verlauf bleibt der Zähler leer */ } }));
+  await Promise.all(stand.filter((id) => !r[id]?.length && c._hass.states[id]).map(async (id) => { try { r[id] = await (period === '5minute' || fein ? enAbschnitte(c, id, +start, Date.now(), period === '5minute' ? 3e5 : 36e5) : enTage(c, id, start)); } catch (e) { /* ohne Verlauf bleibt der Zähler leer */ } }));
   for (const id in r) for (const p of r[id]) { const t = typeof p.start === 'number' ? p.start : Date.parse(p.start); if (!rows.has(t)) rows.set(t, {}); rows.get(t)[id] = p; }
   // Statistik gibt es nur alle 5 Minuten: der Rest bis zum aktuellen Zählerstand kommt als angefangener Abschnitt dazu
   const offen = {};
@@ -5826,7 +6024,7 @@ function enDetail(c, m, k) {
   const q = { grid: 'imp', battery: 'dis' }[k] || k, E = k === 'water' ? enLit : k === 'gas' ? enM3 : enKwh, p = enPrice(c, 'price') / 100, fi = enPrice(c, 'feed_in') / 100, wann = { tag: 'heute', woche: '7 Tage', monat: '30 Tage' }[span];
   const days = N === 1 ? (S ? [S] : null) : mon && S ? [...mon.slice(-N, -1), S] : null, sum = (x) => days.reduce((a, d) => a + d[x], 0), own = m.has.solar || m.has.battery, isCar = k === 'car' || k === 'car2';
   const y = mon?.[28]?.[q], cap = Number(sl.cap) || 0, soc = k === 'battery' ? m.soc : isCar ? m.carSoc[k] : null, w = Math.abs(isCar ? m[k] : m.batt), when = (kw) => hm(Date.now() + kw * 36e5);
-  const gest = ['Gestern', y === undefined ? '–' : E(y)], mid = ['Im Schnitt am Tag', days ? E(sum(q) / N) : '–'], vgl = N === 1 ? gest : mid;
+  const gest = ['Gestern', y === undefined ? '–' : E(y)], voll = days ? N - Math.max(0, days.findIndex((d) => EN_SUMS.some((e) => d[e] > 0))) : N, mid = ['Im Schnitt am Tag', days ? E(sum(q) / voll) : '–'], vgl = N === 1 ? gest : mid;
   let ring = null, rt = '', eu = null, plus = false, vier = vgl, verb = 'Verbraucht';
   if (k === 'grid') {
     verb = 'Bezogen'; if (p && days) eu = sum('imp') * p;
@@ -5852,28 +6050,58 @@ function enDetail(c, m, k) {
     const km = sl.range ? c.num(sl.range) : null; ring = soc; rt = km !== null ? `etwa ${nf(km, 0)} ${esc(c.S(sl.range).attributes.unit_of_measurement || 'km')}` : 'geladen';
     if (cap && soc !== null && soc < 80) vier = w > 100 ? ['Bei 80 % um', when(((80 - soc) / 100) * cap / (w / 1000))] : ['Fehlt bis 80 %', enKwh(((80 - soc) / 100) * cap)];
   }
+  const pr = { water: 'water_price', gas: 'gas_price' }[k], geld = pr ? enPrice(c, pr) && ((o) => o[k] * enPrice(c, pr)) : k === 'solar' ? (p || fi) && ((o) => Math.max(0, o.solar - o.exp) * p + o.exp * fi) : p && ((o) => o[{ grid: 'imp', battery: 'dis' }[k] || k + 'N'] * p); // Kosten eines Abschnitts
   const st = { grid: !F.on ? 'Gerade kein Strom vom Netz' : m.exp > 1 ? 'Einspeisung' : m.meter ? 'Bezug' : 'Summe der Geräte', water: F.on ? 'Läuft gerade' : 'Läuft nicht', gas: F.on ? 'Läuft gerade' : 'Läuft nicht', solar: F.on ? 'Liefert gerade' : 'Liefert nichts', battery: m.ch > 1 ? 'Lädt' : m.dis > 1 ? 'Gibt Strom ab' : m.soc > 98 ? 'Voll' : 'Ruht',
     home: own ? 'aus ' + ['solar', 'battery', 'grid'].filter((_, i) => m.share[i] > 0.03).map((x) => enName(c, x)).join(' + ') : 'aus dem Netz' }[k] ?? (m[k] > 1 ? 'Lädt' : m[k] < -1 ? 'Gibt Strom ab' : 'Lädt nicht');
-  return { k, F, n: k === 'grid' ? 'Strom' : F.n, col: k === 'grid' ? EN_COL.imp : EN_SLOTS[k].color, st, ring, rt, span, E, days, q, rows: T?.rows,
+  return { k, F, n: k === 'grid' ? 'Strom' : F.n, col: k === 'grid' ? EN_COL.imp : EN_SLOTS[k].color, st, ring, rt, span, E, days, q, geld, rows: T?.rows,
     f: [['Jetzt', F.v, F.mo], [`${verb} ${wann}`, days ? E(sum(q)) : '–'], [`${plus ? 'Gespart' : 'Kosten'} ${wann}`, eu === null ? '–' : plus ? `<span class="good">${enEur(eu, 1)}</span>` : enEur(eu)], vier] };
 }
-// Heute als Linie, sonst ein Balken je Tag
-function enChart(D, W, H) {
-  const B = H - 22, tx = (x, t, a = 'middle') => `<text x="${x}" y="${H - 3}" text-anchor="${a}">${t}</text>`; let g = '';
-  if (!D.days) return `<svg class="ecv" viewBox="0 0 ${W} ${H}"><path d="M0 ${B}H${W}" stroke="#fff" stroke-opacity=".28"/></svg>`;
-  if (D.span === 'tag') {
-    const t0 = dayStart().getTime(), l = D.rows, soc = D.k + 'Soc', bySoc = l.some((o) => isNum(o[soc])), lit = D.k === 'water', gas = D.k === 'gas';
-    // je 5 Minuten: kWh → kW, m³ → l/min bzw. m³/h; geglättet über 15 Minuten
-    const f = (key) => (o, i) => (bySoc ? o[soc] ?? 0 : [i - 1, i, i + 1].reduce((s, j) => s + (l[clamp(j, 0, l.length - 1)][key] || 0), 0) / 3 * (lit ? 200 : 12));
-    const li = (fn, c, mx, dot) => { const X = (o) => clamp((o.t - t0) / 864e5, 0, 1) * W, pts = l.map((o, i) => [X(o), B - 2 - (clamp(fn(o, i) / mx, 0, 1)) * (B - 14)]); if (pts.length < 2) return ''; const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(''), z = pts.at(-1); return `<path d="${d}L${z[0].toFixed(1)} ${B}L${pts[0][0].toFixed(1)} ${B}Z" fill="${c}" fill-opacity=".22"/><path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>${dot ? `<circle cx="${z[0].toFixed(1)}" cy="${z[1].toFixed(1)}" r="6" fill="#fff"/>` : ''}`; };
-    const a = f(D.q), e = f('exp'), out = D.k === 'grid' && l.some((o) => o.exp > 0.001), mx = bySoc ? 100 : Math.max(lit || gas ? 0.1 : 0.01, ...l.map(a), ...(out ? l.map(e) : []));
-    g = (out ? li(e, EN_COL.exp, mx) : '') + li(a, D.col, mx, 1) + [0, 6, 12, 18, 24].map((h) => tx((h / 24) * W, h, h === 0 ? 'start' : h === 24 ? 'end' : 'middle')).join('') + `<text x="${W}" y="11" text-anchor="end" opacity=".75">${bySoc ? '100 %' : lit ? nf(mx) + ' l/min' : gas ? nf(mx) + ' m³/h' : mx < 1 ? nf(mx * 1000, 0) + ' W' : nf(mx) + ' kW'}</text>`;
-  } else {
-    const v = D.days.map((d) => d[D.q] * (D.k === 'water' ? 1000 : 1)), n = v.length, mx = Math.max(0.01, ...v), s = W / n, b = Math.min(46, s * 0.66);
-    g = v.map((x, i) => { const h = Math.max(3, (x / mx) * (B - 26)), l = i * s + (s - b) / 2, mitte = (l + b / 2).toFixed(1), d = new Date(); d.setDate(d.getDate() - (n - 1 - i));
-      return `<rect x="${l.toFixed(1)}" y="${(B - h).toFixed(1)}" width="${b.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(7, b / 3).toFixed(1)}" fill="${D.col}" opacity="${i === n - 1 ? 1 : 0.55}"/>` + (n === 7 ? `<text x="${mitte}" y="${(B - h - 6).toFixed(1)}" text-anchor="middle">${nf(x, D.k === 'water' ? 0 : x < 1 && x > 0 ? 2 : 1)}</text>${tx(mitte, i === 6 ? 'Heute' : wdShort(d))}` : (n - 1 - i) % 7 === 0 ? tx(i === n - 1 ? W : mitte, i === n - 1 ? 'Heute' : dm(d), i === n - 1 ? 'end' : 'middle') : ''); }).join('');
+// Gestern in 5-Minuten-Schritten, auf die Uhrzeiten von heute gelegt (nur im großen Graph)
+const enGestern = (c) => c.load(`engestern${enKey(c)}:${dayStart().getTime()}`, 7200e3, async () => { const d = dayStart(), h = +d; d.setDate(d.getDate() - 1); return (await enStat(c, d, '5minute')).filter((o) => o.t < h).map((o) => ({ ...o, t: o.t + h - +d })); });
+// Sensor, der sich für einen kleinen Ausschnitt genauer lesen lässt: [Entität, Umrechnung in die Einheit des Graphen]
+function enFein(c, m, k) {
+  const u = (id) => String(c._hass.states[id]?.attributes.unit_of_measurement || '').toLowerCase(), g = enLiveBase(c).L.grid;
+  if (k === 'grid' || (k === 'home' && !m.has.solar && !m.has.battery && !m.cars.length)) {
+    const d = g.length === 1 && g[0], f = d && { w: 0.001, kw: 1 }[u(d.entity)];
+    return f && d.dir !== 'out' ? [d.entity, (v) => Math.max(0, (d.dir === 'in' ? Math.abs(v) : d.invert ? -v : v) * f)] : null;
   }
-  return `<svg class="ecv" viewBox="0 0 ${W} ${H}"><path d="M0 ${B}H${W}" stroke="#fff" stroke-opacity=".28"/>${g}</svg>`;
+  const id = k === 'water' && enSlot(c, k).flow, f = id && { 'm³/h': 1000 / 60, 'l/min': 1, 'l/h': 1 / 60 }[u(id)];
+  return f ? [id, (v) => v * f] : null;
+}
+const enGraph = (c) => (VL_ART[c.cfg.energy.graph] ? c.cfg.energy.graph : 'leiste');
+// Die letzten 7 Tage: je Stunde, für kleinere Ausschnitte je 5 Minuten
+const enWoche = (c, period) => c.load(`enwoche${period}${enKey(c)}:${dayStart().getTime()}`, 900e3, async () => { const d = dayStart(); d.setDate(d.getDate() - 6); return (await enStat(c, d, period, true)).filter((o) => o.t < Infinity); });
+// Heute, 7 und 30 Tage sehen gleich aus und lassen sich gleich bedienen; bei 30 Tagen steht jeder Punkt für einen Tag
+function enChart(c, m, D, W, H) {
+  const art = enGraph(c), k = D.k, tag = D.span === 'tag', monat = D.span === 'monat', N = { tag: 1, woche: 7, monat: 30 }[D.span], A = dayStart(), E0 = +A + VL_TAG;
+  A.setDate(A.getDate() - (N - 1));
+  const t0 = +A, t1 = E0, soc = k + 'Soc', lit = k === 'water', gas = k === 'gas', std = monat ? VL_TAG : tag ? 3e5 : 36e5;
+  const l = (monat ? D.days?.map((d, i) => { const t = new Date(t0); t.setDate(t.getDate() + i); return { ...d, t: +t }; }).filter((d, i, x) => x.slice(0, i + 1).some((o) => EN_SUMS.some((e) => o[e] > 0))) : tag ? D.rows : enWoche(c, 'hour')) || [], alt = art === 'gross' && tag ? enGestern(c) : null, bySoc = tag && l.some((o) => isNum(o[soc]));
+  // Zeilen für einen Ausschnitt: in der Woche ab anderthalb Tagen in 5-Minuten-Schritten
+  const zeilen = (a, b) => { const f = !tag && !monat && b - a <= 1.5 * VL_TAG && (vlBusy(c) ? c.data[`enwoche5minute${enKey(c)}:${dayStart().getTime()}`]?.v : enWoche(c, '5minute')); return f?.length ? [f, 3e5] : [l, std]; };
+  // Menge je Abschnitt → kW, l/min bzw. m³/h, bei 30 Tagen bleibt es die Menge am Tag; 5-Minuten-Werte über mehr als 6 Stunden geglättet
+  const reihe = (r, h, key, glatt) => r.map((o, i) => [o.t + h / 2, bySoc ? o[soc] ?? 0 : (glatt ? [i - 1, i, i + 1].reduce((s, j) => s + (r[clamp(j, 0, r.length - 1)][key] || 0), 0) / 3 : o[key] || 0) * (monat ? 1 : ((lit ? 1000 / 60 : 1) * 36e5) / h)]);
+  const S0 = enAdd(l), out = k === 'grid' && S0.exp > Math.max(0.02, S0.imp * 0.01), ab = l[0]?.t ?? t1, nichts = (t) => ({ v: '–', t, z: 'Keine Werte' }), F = enFein(c, m, k), geld = (o) => (D.geld ? enEur(D.geld(o)) : '');
+  const fein = (a, b) => {
+    if (!F || bySoc || b - a > 108e5) return null;
+    const r = (x, f) => t0 + f((x - t0) / 3e5) * 3e5, x = r(a, Math.floor), y = r(b, Math.ceil), key = `enfein${F[0]}:${x}:${y}`;
+    const p = vlBusy(c) ? c.data[key]?.v : c.load(key, y > Date.now() ? 60e3 : 3600e3, () => vlRoh(c, F[0], x, y, F[1]));
+    return p?.length > 1 ? p : null;
+  };
+  const wert = (v) => (bySoc ? `${nf(v, 0)}<small>%</small>` : monat ? D.E(v) : lit ? `${nf(v, 1)}<small>l/min</small>` : gas ? `${nf(v, 2)}<small>m³/h</small>` : enVal(v * 1000));
+  const teil = (x, y) => { const [r, h] = zeilen(x, y); return r.reduce((s, o) => { const q = clamp((Math.min(y, o.t + h) - Math.max(x, o.t)) / h, 0, 1); if (q) for (const e of EN_SUMS) s[e] += (o[e] || 0) * q; return s; }, Object.fromEntries(EN_SUMS.map((e) => [e, 0]))); };
+  const linien = (a, b) => { const [r, h] = zeilen(a, b), g = h === 3e5 && b - a > 216e5; return [...(alt?.length ? [{ p: reihe(alt, 3e5, D.q, g), dash: true }] : []), ...(out ? [{ p: reihe(r, h, 'exp', g), c: EN_COL.exp }] : []), { p: fein(a, b) || reihe(r, h, D.q, g), c: D.col }]; };
+  const tg = (t) => { const d = dayDiff(t); return d === 0 ? 'Heute' : d === -1 ? 'Gestern' : `${wdShort(new Date(t))}, ${dm(new Date(t))}`; }, uhr = (t) => (t >= E0 ? '24:00' : hm(t)), wo = (t) => (monat ? tg(t) : tag ? `${uhr(t)} Uhr` : `${tg(Math.min(t, E0 - 1))} ${uhr(t)}`);
+  const heute = (t) => { const d = dayStart(new Date(t)); return +d; };
+  const summe = (a, b) => { if (b <= ab) return nichts(`${wo(a)}`); const o = teil(a, b), x = o[D.q]; return { v: x < 10 && !lit ? `${nf(x, 2)}<small>${gas ? 'm³' : 'kWh'}</small>` : D.E(x), t: monat ? (b - a > 1.5 * VL_TAG ? `${tg(a)} – ${tg(b - 1)}` : tg(a)) : tag ? `${uhr(a)} – ${uhr(b)} Uhr` : `${wo(a)} – ${heute(a) === heute(b - 1) ? uhr(b) : wo(b)}`, z: geld(o) }; };
+  return vlHtml(c, { key: D.span, W, H, art, t0, t1, bis: monat ? t1 : Date.now(), eng: monat ? 3 * VL_TAG : 15 * VL_MIN, tick: monat ? VL_TAG : 0, max: bySoc ? 100 : 0, min: lit || gas ? 0.1 : 0.01, linien,
+    raster: (a, b) => (monat ? VL_TAG : b - a <= 36e5 ? VL_MIN : b - a <= 1.5 * VL_TAG ? 3e5 : 36e5),
+    skala: (v) => (bySoc ? `${nf(v, 0)} %` : lit ? (monat ? `${nf(v * 1000, 0)} l` : `${nf(v)} l/min`) : gas ? `${nf(v, v % 0.1 > 0.001 && v < 1 ? 2 : 1)} ${monat ? 'm³' : 'm³/h'}` : monat ? `${nf(v)} kWh` : v < 1 ? `${nf(v * 1000, 0)} W` : `${nf(v)} kW`),
+    strich: (t, st, nah) => (st >= VL_TAG ? (monat ? dm(new Date(t)) : dayDiff(t) === 0 ? 'Heute' : wdShort(new Date(t))) : tag && !nah ? Math.round((t - t0) / 36e5) : !tag && new Date(t).getHours() + new Date(t).getMinutes() === 0 && t < E0 ? wdShort(new Date(t)) : uhr(t)),
+    punkt: (t, a, b) => { const r = linien(a, b), p = r.at(-1).p; if (!p.length || t < ab) return nichts(wo(t)); const x = p[vlNah(p, t)], e = out ? r.at(-2).p[vlNah(r.at(-2).p, t)]?.[1] || 0 : 0, g = alt?.length ? r[0].p[vlNah(r[0].p, t)] : null, d0 = heute(t);
+      return { v: wert(Math.max(e, x[1])), t: `${wo(monat ? x[0] : t)}${e > x[1] ? ' · Einspeisung' : ''}`, z: monat ? geld(teil(heute(x[0]), heute(x[0]) + VL_TAG)) : g ? `gestern ${wert(g[1])}` : tag ? `bis dahin ${D.E(teil(t0, t)[D.q])}` : `am Tag ${D.E(l.reduce((s, o) => s + (o.t >= d0 && o.t < d0 + VL_TAG ? o[D.q] || 0 : 0), 0))}` }; },
+    bereich: summe,
+    ruhe: () => { const r = reihe(l, std, D.q, tag); if (bySoc || !r.length) return null; const x = r.reduce((s, p) => (p[1] > s[1] ? p : s)); return x[1] > 0 ? { v: wert(x[1]), t: `${monat ? 'Höchster Tag:' : 'Spitze:'} ${wo(x[0])}`, z: alt?.length ? '<u></u>gestern' : '' } : null; } });
 }
 const enWrap = (c, inner, col) => `<div id="sheet" class="open"><div class="dim" data-act="enzu"></div><section class="sheet enpop${c.ui.enCfg ? ' encf' : ''}" style="--c:${col}">${inner}</section></div>`;
 // Fenster der Energie-Seite; null = keins offen
@@ -5886,14 +6114,14 @@ function enSheet(c) {
   const rooms = k === 'home' ? enRooms(c, m) : [];
   return enWrap(c, `<div class="enph"><div class="ebi">${ic(EN_SLOTS[k].icon)}</div><div class="eti"><b>${esc(D.n)}</b><span>${esc(D.st)}</span></div>
       <div class="spn">${[['tag', 'Heute'], ['woche', '7 Tage'], ['monat', '30 Tage']].map(([a, n]) => `<button class="${D.span === a ? 'on' : ''}" data-act="enspan:${a}">${n}</button>`).join('')}</div><button class="rb" data-act="enzu">${ic('x')}</button></div>
-    <div class="emit"><div class="ebld">${EnScene.bild(k, m, D.ring, D.col)}${D.ring === null ? '' : `<strong>${nf(D.ring, 0)} %</strong><span>${D.rt}</span>`}</div>${enChart(D, 640, 190)}</div>
+    ${enGraph(c) === 'gross' ? enChart(c, m, D, 910, k === 'home' ? 200 : 250) : `<div class="emit"><div class="ebld">${EnScene.bild(k, m, D.ring, D.col)}${D.ring === null ? '' : `<strong>${nf(D.ring, 0)} %</strong><span>${D.rt}</span>`}</div>${enChart(c, m, D, 640, 190)}</div>`}
     <div class="efkt">${D.f.map(([n, v, z]) => `<div><span>${n}</span><b>${v}</b>${z ? `<i>${z}</i>` : ''}</div>`).join('')}</div>
     ${rooms.length ? `<div class="erme scroll">${rooms.map((o) => `<div${o.act ? ` data-act="${o.act}"` : ''}><em style="--c:${o.c}">${ic(o.i)}</em><span>${esc(o.n)}</span><b>${enVal(o.w)}</b></div>`).join('')}</div>` : ''}
     <div class="ehop">${have.map((a) => `<button class="${a === k ? 'on' : ''}" style="--c:${EN_SLOTS[a].color}" data-act="eninfo:${a}" aria-label="${esc(enName(c, a))}">${ic(EN_SLOTS[a].icon)}</button>`).join('')}</div>`, D.col);
 }
 ACTIONS.eninfo = (c, k) => { c.ui.enPop = k; c.update(true); };
 ACTIONS.enspan = (c, s) => { c.ui.enSpan = s; c.update(true); };
-ACTIONS.enzu = (c) => { Object.assign(c.ui, { enPop: null, enCfg: null, enField: null, enQ: '' }); c.update(true); };
+ACTIONS.enzu = (c) => { Object.assign(c.ui, { vl: null, enPop: null, enCfg: null, enField: null, enQ: '' }); c.update(true); };
 ACTIONS.enroom = (c, i) => { c.ui.enPop = null; ACTIONS.room(c, i); };
 
 // ---------- Zuordnen: für jeden Platz Name und Entitäten wählen
@@ -5952,6 +6180,7 @@ ACTIONS.encap = (c, d) => { const k = c.ui.enCfg, cur = Number(enSlot(c, k).cap)
 ACTIONS.enname = (c, _, el) => enSlotSet(c, c.ui.enCfg, { name: el.value.trim() || undefined });
 ACTIONS.enq = (c, _, el) => { c.ui.enQ = el.value; c.update(); };
 ACTIONS.endesign = (c, design) => { c.setSetting('energy', { ...c.cfg.energy, design }); c.update(true); };
+ACTIONS.engraph = (c, k) => { c.setSetting('energy', { ...c.cfg.energy, graph: k }); c.update(true); };
 ACTIONS.enhaus = (c, k) => { c.setSetting('energy', { ...c.cfg.energy, house: k }); c.update(true); };
 ACTIONS.enmotion = (c) => { c.setSetting('energy', { ...c.cfg.energy, motion: c.cfg.energy.motion === false }); c.update(true); };
 ACTIONS.enseason = (c) => { c.setSetting('energy', { ...c.cfg.energy, season: c.cfg.energy.season === false }); c.update(true); };
@@ -5983,6 +6212,8 @@ function enSettings(c) {
     <div class="ar"><div class="ni blue">${ic('cloud')}</div><div class="nt"><b>Himmel und Wetter bewegt</b></div><div class="sw${c.cfg.energy.motion === false ? '' : ' on'}" data-act="enmotion"></div></div>
     <div class="ar"><div class="ni greenb">${ic('sparkles')}</div><div class="nt"><b>Landschaft folgt der Jahreszeit</b></div><div class="sw${c.cfg.energy.season === false ? '' : ' on'}" data-act="enseason"></div></div>
     ${xmRow(c)}
+    <div class="cap sub enpr">Verlauf<div class="seg gr3"><div class="si" style="left:calc(4px + ${Object.keys(VL_ART).indexOf(enGraph(c))} * (100% - 8px) / 3);width:calc((100% - 8px) / 3)"></div>
+      ${Object.entries(VL_ART).map(([k, n]) => `<button data-act="engraph:${k}">${n}</button>`).join('')}</div></div>
     <div class="cap sub enpr">Haus aufteilen nach<div class="seg"><div class="si" style="left:${dev ? '50%' : '4px'};width:calc(50% - 4px)"></div>
       <button data-act="engroup:rooms">Räume</button><button data-act="engroup:devices">Geräte</button></div></div>
     <div class="cap sub enpr">Preise<div class="seg"><div class="si" style="left:${c.cfg.energy.per === 'minute' ? '4px' : '50%'};width:calc(50% - 4px)"></div>
