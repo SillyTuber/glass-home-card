@@ -1,7 +1,7 @@
-/* Glass Home build:ef2d0cbc25 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
+/* Glass Home build:0f1f615531 – Wandtablet-Dashboard für Home Assistant. Erzeugt aus src/, nicht direkt bearbeiten. */
 (() => {
 'use strict';
-const BUILD = 'ef2d0cbc25';
+const BUILD = '0f1f615531';
 /*
  * Glass Home – Tablet-Dashboard für Home Assistant
  * Eine einzelne Karte (custom:glass-home-card) mit sieben Seiten im Glas-Look.
@@ -1011,6 +1011,7 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .nwa{margin-left:auto;display:flex;gap:8px}.nwa .zb{margin:0}.nwa .ri{width:36px;padding:0;justify-content:center}.nwa .na{opacity:.4;pointer-events:none}
 .nwg i{width:10px;height:10px;border-radius:50%;margin-left:8px}.nwg i:first-child{margin-left:2px}.nwg u{width:22px;border-top:2px dashed #c3cfe6;margin-left:8px}
 .nwp{position:relative;flex:1;min-height:0;margin-top:6px}
+.nwp{touch-action:none}.nwp.zo{overflow:hidden;border-radius:16px;cursor:grab}.nwp.zo:active{cursor:grabbing}
 .nwi{position:absolute;left:0;top:0;width:100%;height:100%}
 .nwi img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
 .nwi img.pl{filter:grayscale(1) brightness(1.35) contrast(.7);opacity:.42}.dark .nwi img.pl{opacity:.26}
@@ -1418,7 +1419,7 @@ class GlassHomeCard extends HTMLElement {
       clearTimeout(this._keepS);
       this._keepS = setTimeout(() => this._keep(), 200);
     }, { capture: true, passive: true });
-    st.addEventListener('wheel', (e) => vlWheel(this, e), { passive: false });
+    st.addEventListener('wheel', (e) => { vlWheel(this, e); nwzWheel(this, e); }, { passive: false });
     st.addEventListener('contextmenu', (e) => e.preventDefault());
     st.addEventListener('keydown', (e) => {
       this._lastAct = Date.now();
@@ -2053,7 +2054,7 @@ class GlassHomeCard extends HTMLElement {
     if (id === this._page || this._going || !PAGES[id] || !this.cfg.pages.some((p) => p.id === id)) return;
     this._going = true;
     this.ui.room = null;
-    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null, nwEdit: null, nwSel: null });
+    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null, nwEdit: null, nwSel: null, nwZm: null });
     if (!this._lastAct) this._lastAct = Date.now();
     this._phase = 'leave';
     this.ui.navMore = false;
@@ -2090,7 +2091,7 @@ class GlassHomeCard extends HTMLElement {
     this._lastAct = Date.now();
     this._held = false;
     clearTimeout(this._holdT);
-    if (vlDown(this, e)) return;
+    if (vlDown(this, e) || nwzDown(this, e)) return;
     const win = e.target.closest?.('.win[data-cover]');
     if (win) this._drag = { id: win.dataset.cover, y: e.clientY, el: win, on: false };
     const zw = e.target.closest?.('.mapw.zoning');
@@ -2113,7 +2114,7 @@ class GlassHomeCard extends HTMLElement {
   }
 
   _move(e) {
-    if (vlMove(this, e)) return;
+    if (vlMove(this, e) || nwzMove(this, e)) return;
     const d = this._drag;
     if (!d) return;
     if (d.map) {
@@ -2158,7 +2159,7 @@ class GlassHomeCard extends HTMLElement {
   }
 
   _up(e, cancel) {
-    if (vlUp(this, e)) return;
+    if (vlUp(this, e) || nwzUp(this, e)) return;
     clearTimeout(this._holdT);
     const d = this._drag;
     this._drag = null;
@@ -5456,24 +5457,24 @@ function nwLuft(c, nodes, pos) {
 // Namen suchen sich rund um ihr Symbol den Platz, an dem sie nichts verdecken: am liebsten darunter
 const NW_ORT = [[0, 1, 0], [0, -1, 5], [1, 0, 7], [-1, 0, 7], [0.5, 1, 6], [-0.5, 1, 6], [0.5, -1, 9], [-0.5, -1, 9], [1, 1, 10], [-1, 1, 10], [1, -1, 12], [-1, -1, 12], [1, 0.5, 9], [-1, 0.5, 9], [1, -0.5, 9], [-1, -0.5, 9]];
 function nwNamen(c, box) {
-  const pl = box.parentElement, W = pl.clientWidth, H = pl.clientHeight, ox = box.offsetLeft, oy = box.offsetTop;
+  const pl = box.parentElement, nah = !!nwZ(c), W = pl.clientWidth, H = pl.clientHeight, ox = nah ? 0 : box.offsetLeft, oy = nah ? 0 : box.offsetTop; // vergrößert zählt der Rand nicht, sonst springen Namen beim Schieben
   const l = [...box.querySelectorAll('.nwn')].map((el) => ({ id: el.dataset.nw, s: el.querySelector('span'), x: el.offsetLeft, y: el.offsetTop, r: el.querySelector('i').offsetWidth / 2 })).filter((n) => n.s);
   if (!l.length || !W) return;
   for (const n of l) { // umbrochene Namen auf ihre wirkliche Breite bringen
     n.s.style.width = ''; n.w = n.s.offsetWidth; n.h = n.s.offsetHeight;
     if (n.h > 26) { const g = document.createRange(); g.selectNodeContents(n.s); const k = n.s.getBoundingClientRect().width / n.w || 1, m = Math.ceil(g.getBoundingClientRect().width / k) + 18; if (m < n.w) { n.s.style.width = `${m}px`; if (n.s.offsetHeight > n.h) n.s.style.width = ''; else n.w = m; } }
   }
-  const key = JSON.stringify([W, H, ox, oy, l.map((n) => [n.id, n.x, n.y, n.w, n.h])]);
+  const key = JSON.stringify([W, H, ox, oy, nah, l.map((n) => [n.id, n.x, n.y, n.w, n.h])]);
   let wahl = c.ui.nwOrt?.key === key ? c.ui.nwOrt.wahl : null;
   const kasten = (n, [a, b]) => { const g = 3, schraeg = Math.abs(a) === 1 && Math.abs(b) === 1 ? 0.72 : 1; return { x: n.x + (Math.abs(a) === 1 ? a * (n.r * schraeg + g + n.w / 2) : a * (n.w / 2)) - n.w / 2, y: n.y + (Math.abs(b) === 1 ? b * (n.r * schraeg + g + n.h / 2) : b * (n.h / 2)) - n.h / 2, w: n.w, h: n.h }; };
   const ueber = (p, q, d = 2) => Math.max(0, Math.min(p.x + p.w, q.x + q.w) - Math.max(p.x, q.x) + d) * Math.max(0, Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y) + d);
-  if (!wahl && c._drag?.nw && c.ui.nwOrt) wahl = l.map((n) => c.ui.nwOrt.wahl[c.ui.nwOrt.ids.indexOf(n.id)] || 0); // beim Ziehen springt nichts
+  if (!wahl && (c._drag?.nw || c._nwG?.on) && c.ui.nwOrt) wahl = l.map((n) => c.ui.nwOrt.wahl[c.ui.nwOrt.ids.indexOf(n.id)] || 0); // beim Ziehen springt nichts
   else if (!wahl) {
     const strich = [...box.querySelectorAll('.nwl path:not(.nl)')].map((p) => { const z = p.getAttribute('d').match(/-?[\d.]+/g).map(Number); return [z[0] / 100 * box.clientWidth, z[1] / 100 * box.clientHeight, z[2] / 100 * box.clientWidth, z[3] / 100 * box.clientHeight]; });
     const titel = [...box.querySelectorAll('.nwr b')].map((b) => ({ x: b.parentElement.offsetLeft + b.offsetLeft, y: b.parentElement.offsetTop + b.offsetTop, w: b.offsetWidth, h: b.offsetHeight }));
     const hinter = (k, [x1, y1, x2, y2]) => { let a = 0, b = 1; for (const [o, d, von, bis] of [[x1, x2 - x1, k.x, k.x + k.w], [y1, y2 - y1, k.y, k.y + k.h]]) { if (!d) { if (o < von || o > bis) return 0; continue; } const s = (von - o) / d, t = (bis - o) / d; a = Math.max(a, Math.min(s, t)); b = Math.min(b, Math.max(s, t)); } return b > a ? (b - a) * Math.hypot(x2 - x1, y2 - y1) : 0; };
     const fest = l.map((n) => NW_ORT.map((o) => { // was unabhängig von den anderen Namen stört
-      const k = kasten(n, o), raus = Math.max(0, -ox - k.x) + Math.max(0, k.x + k.w + ox - W) + Math.max(0, -oy - 10 - k.y) + Math.max(0, k.y + k.h + oy - H - 4);
+      const k = kasten(n, o), raus = nah ? 0 : Math.max(0, -ox - k.x) + Math.max(0, k.x + k.w + ox - W) + Math.max(0, -oy - 10 - k.y) + Math.max(0, k.y + k.h + oy - H - 4);
       return { k, t: o[2] + raus * 60 + l.reduce((t, m) => t + (m === n ? 0 : ueber(k, { x: m.x - m.r, y: m.y - m.r, w: m.r * 2, h: m.r * 2 }) * 6), 0) + titel.reduce((t, b) => t + ueber(k, b) * 2, 0) + strich.reduce((t, g) => t + hinter(k, g) * 0.22, 0) };
     }));
     let z = 11, best = null; const wuerfel = () => (z = (z * 16807) % 2147483647) / 2147483647;
@@ -5488,7 +5489,7 @@ function nwNamen(c, box) {
     }
     wahl = best.w;
   }
-  if (!c._drag?.nw) c.ui.nwOrt = { key, wahl, ids: l.map((n) => n.id) };
+  if (!c._drag?.nw && !c._nwG?.on) c.ui.nwOrt = { key, wahl, ids: l.map((n) => n.id) };
   l.forEach((n, i) => { const k = kasten(n, NW_ORT[wahl[i]]); Object.assign(n.s.style, { left: `${k.x - n.x}px`, top: `${k.y - n.y}px`, transform: 'none' }); });
 }
 
@@ -5560,8 +5561,9 @@ PAGES.network = {
     const d = nwData(c), v = nwView(c), e = c.ui.nwEdit;
     if (!d) return `<div class="tile nwm"><div class="nwx">${c.data.nw?.err ? 'Netz nicht lesbar. Dafür muss das angemeldete Konto Verwalter sein.' : 'Netz wird gelesen …'}</div></div>`;
     const btn = (a, i, t, k = '') => `<button class="zb${k}" data-act="${a}">${i ? ic(i) : ''}${t}</button>`;
-    const rechts = e ? `${btn('nwundo', 'left', 'Zurück', e.past.length ? '' : ' na')}${btn('nwcancel', 'x', 'Abbrechen')}${btn('nwsave', 'check', 'Fertig', ' on')}`
-      : `${v === 'plan' ? btn('nwedit', 'grid', 'Anordnen') : ''}<button class="zb ri${c.ui.nwBusy ? ' dreh' : ''}" data-act="nwload" aria-label="Neu messen">${ic('refresh')}</button>`;
+    const gz = nwZ(c) ? btn('nwzall', e ? 'grid' : 'x', e ? 'Ganze Karte' : 'Zurücksetzen') : '';
+    const rechts = gz + (e ? `${btn('nwundo', 'left', 'Zurück', e.past.length ? '' : ' na')}${btn('nwcancel', 'x', 'Abbrechen')}${btn('nwsave', 'check', 'Fertig', ' on')}`
+      : `${v === 'plan' ? btn('nwedit', 'grid', 'Anordnen') : ''}<button class="zb ri${c.ui.nwBusy ? ' dreh' : ''}" data-act="nwload" aria-label="Neu messen">${ic('refresh')}</button>`);
     const leg = e ? `<span>${nwSrc(c) === 'rooms' ? 'Räume und Geräte ziehen, an der Ecke die Größe ändern' : 'Geräte an ihren Platz ziehen'}</span>` : `<span class="nwg">${['good', 'fair', 'poor'].map((q) => `<i style="background:${NW_COL[q]}"></i>${NW_TXT[q]}`).join('')}<u></u>Kein Messwert</span>`;
     const body = v === 'plan' ? nwPlan(c, d) : v === 'radar' ? `<div class="nwp"><div class="nwi radar" data-js>${[2, 1, 0].map((i) => `<div class="nwo" style="--r:${NW_R[i]};--h:${NW_R[i] * NW_HY};--m:${NW_MY};--q:${NW_COL[['good', 'fair', 'poor'][i]]}"></div>`).join('')}${nwScene(c, d, nwRadar(c, d.nodes), false, 'radar')}</div></div>`
       : v === 'tree' ? `<div class="nwp"><div class="nwi baum" data-js>${nwScene(c, d, nwTree(d.nodes), false, 'baum')}</div></div>` : nwRoomCards(c, d);
@@ -5572,19 +5574,20 @@ PAGES.network = {
     const box = c._root.querySelector('.nwi'), img = box?.querySelector('img');
     if (!box) return;
     const namen = () => {
-      if (box.classList.contains('baum')) return;
+      if (box.classList.contains('baum') || c._nwG?.on) return;
       const px = [box.clientWidth, box.clientHeight];
       if (!box.classList.contains('radar') && px[0] && String(px) !== String(c.ui.nwPx)) { c.ui.nwPx = px; setTimeout(() => c.update(true)); }
       nwNamen(c, box);
     };
-    if (!img) { box.removeAttribute('style'); namen(); return; }
+    if (!img) { c._nwB = null; nwZeig(c, box); namen(); return; }
     const fit = () => {
       if (!box.parentElement) return; // inzwischen ein anderes Design
       const nw = img.naturalWidth, nh = img.naturalHeight, W = box.parentElement.clientWidth, H = box.parentElement.clientHeight - 30; // unten Platz für Namen
       if (!nw) return;
       if (c.ui.nwKey !== img.src) { c.ui.nwKey = img.src; const b = trimBox(img), neu = JSON.stringify(b) !== JSON.stringify(c.ui.nwBox); c.ui.nwBox = b; if (neu) setTimeout(() => c.update(true)); }
       const b = c.ui.nwBox || { x0: 0, y0: 0, x1: 1, y1: 1 }, bw = (b.x1 - b.x0) * nw, bh = (b.y1 - b.y0) * nh, s = Math.min(W / bw, H / bh);
-      Object.assign(box.style, { width: `${nw * s}px`, height: `${nh * s}px`, left: `${(W - bw * s) / 2 - b.x0 * nw * s}px`, top: `${(H - bh * s) / 2 - b.y0 * nh * s}px` });
+      c._nwB = { l: (W - bw * s) / 2 - b.x0 * nw * s, t: (H - bh * s) / 2 - b.y0 * nh * s, w: nw * s, h: nh * s };
+      nwZeig(c, box);
       namen();
     };
     if (img.complete) fit(); else img.onload = fit;
@@ -5608,6 +5611,87 @@ ACTIONS.nwload = async (c) => {
   if (fehler) c.toast(`${fehler} ${plural(fehler, 'Gerät hat', 'Geräte haben')} nicht geantwortet`, 3600);
   c.update(true);
 };
+
+// ---------- Zoomen und Schieben: nur die Abstände wachsen, Symbole und Namen bleiben gleich groß
+// nwZm: { k: Design, z: Vergrößerung, x, y: Verschiebung in Punkten }
+const nwZk = (c) => `${nwView(c)}:${nwSrc(c)}`;
+const nwZ = (c) => (c.ui.nwZm?.k === nwZk(c) ? c.ui.nwZm : null);
+function nwZeig(c, box) {
+  const p = box.parentElement, W = p.clientWidth, H = p.clientHeight, b = c._nwB || { l: 0, t: 0, w: W, h: H }, z = nwZ(c);
+  p.classList.toggle('zo', !!z);
+  if (!z) { if (c._nwB) Object.assign(box.style, { width: `${b.w}px`, height: `${b.h}px`, left: `${b.l}px`, top: `${b.t}px` }); else box.removeAttribute('style'); return; }
+  Object.assign(box.style, { width: `${b.w * z.z}px`, height: `${b.h * z.z}px`, left: `${z.x + b.l * z.z}px`, top: `${z.y + b.t * z.z}px` });
+}
+function nwZoom(c, box, z, x, y) {
+  const p = box.parentElement;
+  z = Math.min(z, 5);
+  c.ui.nwZm = z < 1.03 ? null : { k: nwZk(c), z, x: clamp(x, p.clientWidth * (1 - z), 0), y: clamp(y, p.clientHeight * (1 - z), 0) };
+  nwZeig(c, box);
+}
+const nwBox = (c) => c._root.querySelector('.nwp .nwi');
+const nwOrtE = (c, e) => { const p = nwBox(c).parentElement, f = c._frac(p, e); return [f.x * p.clientWidth, f.y * p.clientHeight]; };
+// Ausgangslage merken: bei zwei Fingern Mitte und Abstand, bei einem nur die Stelle
+function nwzStart(c, on) {
+  const l = [...c._nwP.values()], z = nwZ(c) || { z: 1, x: 0, y: 0 }, m = l.length > 1 ? [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2] : l[0];
+  c._nwG = { on, m, d: l.length > 1 ? Math.max(20, Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1])) : 0, z: z.z, x: z.x, y: z.y };
+}
+function nwzDown(c, e) {
+  if (e.isPrimary) { c._nwP = new Map(); c._nwG = null; }
+  const p = e.target.closest?.('.nwp');
+  if (!p || (e.pointerType === 'mouse' && e.button) || c._drag?.on) return false;
+  const P = (c._nwP ||= new Map());
+  if (P.size > 1) return true;
+  P.set(e.pointerId, nwOrtE(c, e));
+  if (P.size === 2) {
+    c._drag = null; c._nwTap = null;
+    for (const id of P.keys()) try { p.setPointerCapture(id); } catch (_) { /* egal */ }
+    nwzStart(c, true);
+    return true;
+  }
+  if (e.target.closest('.nwp.ed :is([data-nw],[data-nwr])')) return false; // beim Anordnen wird das Gerät gezogen
+  if (!e.target.closest('[data-nw]')) { // doppelt tippen: hinein oder wieder alles
+    const t = c._nwTap, j = Date.now();
+    if (t && j - t.z < 320 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 24) { const [x, y] = nwOrtE(c, e); c._nwTap = null; if (nwZ(c)) c.ui.nwZm = null; else nwZoom(c, nwBox(c), 2.2, x * -1.2, y * -1.2); c.update(true); } else c._nwTap = { z: j, x: e.clientX, y: e.clientY };
+  }
+  nwzStart(c, false);
+  return true;
+}
+function nwzMove(c, e) {
+  const P = c._nwP, g = c._nwG;
+  if (!g || !P?.has(e.pointerId)) return false;
+  if (e.pointerType === 'mouse' && !e.buttons) { P.clear(); c._nwG = null; return false; }
+  const box = nwBox(c); if (!box) return true;
+  P.set(e.pointerId, nwOrtE(c, e));
+  const l = [...P.values()];
+  if (l.length > 1) {
+    const d = Math.max(20, Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1])), z = clamp(g.z * d / g.d, 1, 5), q = z / g.z;
+    nwZoom(c, box, z, (l[0][0] + l[1][0]) / 2 - (g.m[0] - g.x) * q, (l[0][1] + l[1][1]) / 2 - (g.m[1] - g.y) * q);
+  } else if (nwZ(c)) {
+    const dx = l[0][0] - g.m[0], dy = l[0][1] - g.m[1];
+    if (!g.on) { if (Math.hypot(dx, dy) < 7) return true; g.on = true; c._nwTap = null; try { box.parentElement.setPointerCapture(e.pointerId); } catch (_) { /* egal */ } }
+    nwZoom(c, box, g.z, g.x + dx, g.y + dy);
+  }
+  return true;
+}
+function nwzUp(c, e) {
+  const P = c._nwP, g = c._nwG;
+  if (!P?.has(e.pointerId)) return false;
+  P.delete(e.pointerId);
+  if (!g) return false;
+  if (P.size) { nwzStart(c, true); return true; }
+  c._nwG = null;
+  if (g.on) { c._held = true; setTimeout(() => { c._held = false; }, 60); c.update(true); } // den folgenden Klick verschlucken
+  return true;
+}
+function nwzWheel(c, e) {
+  const box = e.target.closest?.('.nwp') && nwBox(c);
+  if (!box) return;
+  e.preventDefault();
+  const [x, y] = nwOrtE(c, e), a = nwZ(c) || { z: 1, x: 0, y: 0 }, z = clamp(a.z * (e.deltaY > 0 ? 1 / 1.18 : 1.18), 1, 5), q = z / a.z;
+  nwZoom(c, box, z, x - (x - a.x) * q, y - (y - a.y) * q);
+  clearTimeout(c._nwW); c._nwW = setTimeout(() => c.update(true), 180);
+}
+ACTIONS.nwzall = (c) => { c.ui.nwZm = null; c.update(true); };
 
 // ---------- Anordnen: alles bleibt ein Entwurf, bis „Fertig“ gedrückt wird
 const nwCopy = (e) => ({ pos: structuredClone(e.pos), rooms: structuredClone(e.rooms) });

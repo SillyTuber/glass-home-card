@@ -173,7 +173,7 @@ class GlassHomeCard extends HTMLElement {
       clearTimeout(this._keepS);
       this._keepS = setTimeout(() => this._keep(), 200);
     }, { capture: true, passive: true });
-    st.addEventListener('wheel', (e) => vlWheel(this, e), { passive: false });
+    st.addEventListener('wheel', (e) => { vlWheel(this, e); nwzWheel(this, e); }, { passive: false });
     st.addEventListener('contextmenu', (e) => e.preventDefault());
     st.addEventListener('keydown', (e) => {
       this._lastAct = Date.now();
@@ -808,7 +808,7 @@ class GlassHomeCard extends HTMLElement {
     if (id === this._page || this._going || !PAGES[id] || !this.cfg.pages.some((p) => p.id === id)) return;
     this._going = true;
     this.ui.room = null;
-    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null, nwEdit: null, nwSel: null });
+    Object.assign(this.ui, { enPop: null, enCfg: null, enField: null, netPop: null, nwEdit: null, nwSel: null, nwZm: null });
     if (!this._lastAct) this._lastAct = Date.now();
     this._phase = 'leave';
     this.ui.navMore = false;
@@ -845,7 +845,7 @@ class GlassHomeCard extends HTMLElement {
     this._lastAct = Date.now();
     this._held = false;
     clearTimeout(this._holdT);
-    if (vlDown(this, e)) return;
+    if (vlDown(this, e) || nwzDown(this, e)) return;
     const win = e.target.closest?.('.win[data-cover]');
     if (win) this._drag = { id: win.dataset.cover, y: e.clientY, el: win, on: false };
     const zw = e.target.closest?.('.mapw.zoning');
@@ -868,7 +868,7 @@ class GlassHomeCard extends HTMLElement {
   }
 
   _move(e) {
-    if (vlMove(this, e)) return;
+    if (vlMove(this, e) || nwzMove(this, e)) return;
     const d = this._drag;
     if (!d) return;
     if (d.map) {
@@ -913,7 +913,7 @@ class GlassHomeCard extends HTMLElement {
   }
 
   _up(e, cancel) {
-    if (vlUp(this, e)) return;
+    if (vlUp(this, e) || nwzUp(this, e)) return;
     clearTimeout(this._holdT);
     const d = this._drag;
     this._drag = null;

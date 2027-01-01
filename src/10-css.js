@@ -895,6 +895,7 @@ main.enter .enly,main.enter .env{animation:fade .5s backwards}
 .nwa{margin-left:auto;display:flex;gap:8px}.nwa .zb{margin:0}.nwa .ri{width:36px;padding:0;justify-content:center}.nwa .na{opacity:.4;pointer-events:none}
 .nwg i{width:10px;height:10px;border-radius:50%;margin-left:8px}.nwg i:first-child{margin-left:2px}.nwg u{width:22px;border-top:2px dashed #c3cfe6;margin-left:8px}
 .nwp{position:relative;flex:1;min-height:0;margin-top:6px}
+.nwp{touch-action:none}.nwp.zo{overflow:hidden;border-radius:16px;cursor:grab}.nwp.zo:active{cursor:grabbing}
 .nwi{position:absolute;left:0;top:0;width:100%;height:100%}
 .nwi img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
 .nwi img.pl{filter:grayscale(1) brightness(1.35) contrast(.7);opacity:.42}.dark .nwi img.pl{opacity:.26}

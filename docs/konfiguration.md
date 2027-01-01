@@ -371,6 +371,9 @@ network:
 Räume und Geräte werden mit „Anordnen“ auf der Seite verschoben. Die Werte sind der letzte Stand, den Home Assistant
 gelesen hat, die Uhrzeit steht rechts oben. Der runde Pfeil fragt die Geräte am Strom neu ab.
 
+Grundriss, Radar und Baum lassen sich vergrößern: mit zwei Fingern, dem Mausrad oder doppeltem Antippen einer freien Stelle.
+Verschoben wird mit einem Finger, „Zurücksetzen“ zeigt wieder alles. Das geht auch beim Anordnen.
+
 ## Groupalarm
 
 Die Seite erscheint nur, wenn es den Abschnitt `groupalarm` gibt (Integration „Groupalarm Connect“).
