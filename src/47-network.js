@@ -87,12 +87,10 @@ function nwData(c) {
   if (!d) return null;
   const lights = c.allLights();
   const nodes = d.nodes.map((n) => {
-    if (n.id === NW_BR) return { ...n, name: c.cfg.network.gateway || 'Zentrale', short: c.cfg.network.gateway || 'Zentrale', icon: 'globe', ok: true, room: '' };
+    if (n.id === NW_BR) return { ...n, name: c.cfg.network.gateway || 'Zentrale', icon: 'globe', ok: true, room: '' };
     const dv = c._hass.devices?.[n.id] || {}, name = dv.name_by_user || dv.name || 'Gerät', room = c._hass.areas?.[dv.area_id]?.name || '';
     const ids = nwEnts(c, n.id), st = ids.map((i) => c._hass.states[i]).filter(Boolean), licht = lights.find((l) => ids.includes(l.entity));
-    // der Raum steht schon im Grundriss, im Namen ist er doppelt
-    const kurz = name.split(/\s+/).filter((w) => !/^(EG|OG|UG|KG|DG)$/.test(w) && !nwGleich(w, room)).join(' ');
-    return { ...n, name, short: kurz || name, room, area: dv.area_id, icon: licht ? licht.icon || 'lamp' : n.icon || 'plug', ok: n.ok && !(st.length && st.every((s) => s.state === 'unavailable')) };
+    return { ...n, name, room, area: dv.area_id, icon: licht ? licht.icon || 'lamp' : n.icon || 'plug', ok: n.ok && !(st.length && st.every((s) => s.state === 'unavailable')) };
   });
   return { ...d, nodes, by: new Map(nodes.map((n) => [n.id, n])) };
 }
@@ -245,7 +243,7 @@ function nwScene(c, d, pos, edit, art = '') {
   return svg + d.nodes.map((n) => {
     const p = pos.get(n.id), q = n.ok ? nwQ(c, n.rssi) : 'none'; if (!p) return '';
     const wert = o.values === false || n.id === NW_BR ? '' : n.ok ? (n.rssi === null ? '' : `<em>${nwDb(n.rssi)}</em>`) : '<em>offline</em>';
-    return `<button class="nwn ${n.role}${art === 'baum' && d.nodes.some((x) => x.up === n.id) ? ' voll' : ''}${n.ok ? '' : ' off'}${n.id === sel ? ' sel' : ''}${sel && !nah.has(n.id) ? ' aus' : ''}${p.frei && edit ? ' frei' : ''}" style="left:${p.x.toFixed(2)}%;top:${p.y.toFixed(2)}%;--q:${n.id === NW_BR ? '#8fc3ff' : NW_COL[q]}" data-nw="${esc(n.id)}"${edit ? '' : ` data-act="nwsel:${esc(n.id)}"`} aria-label="${esc(n.name)}"><i>${ic(n.icon)}</i>${o.names === false && n.id !== sel ? wert && `<span>${wert}</span>` : `<span>${esc(art || n.id === sel ? n.name : n.short)}${wert}</span>`}</button>`;
+    return `<button class="nwn ${n.role}${art === 'baum' && d.nodes.some((x) => x.up === n.id) ? ' voll' : ''}${n.ok ? '' : ' off'}${n.id === sel ? ' sel' : ''}${sel && !nah.has(n.id) ? ' aus' : ''}${p.frei && edit ? ' frei' : ''}" style="left:${p.x.toFixed(2)}%;top:${p.y.toFixed(2)}%;--q:${n.id === NW_BR ? '#8fc3ff' : NW_COL[q]}" data-nw="${esc(n.id)}"${edit ? '' : ` data-act="nwsel:${esc(n.id)}"`} aria-label="${esc(n.name)}"><i>${ic(n.icon)}</i>${o.names === false && n.id !== sel ? wert && `<span>${wert}</span>` : `<span>${esc(n.name)}${wert}</span>`}</button>`;
   }).join('');
 }
 
@@ -285,7 +283,7 @@ function nwSide(c, d) {
 function nwRoomCards(c, d) {
   const m = new Map();
   for (const n of nwSort(d.nodes.filter((x) => x.id !== NW_BR))) m.set(n.room || 'Ohne Raum', [...(m.get(n.room || 'Ohne Raum') || []), n]);
-  return `<div class="nwrc scroll">${[...m].sort((a, b) => b[1].length - a[1].length).map(([r, l]) => `<div class="nwq"><div class="cap">${esc(r)}</div>${l.map((n) => nwRow(c, { ...n, name: n.short }, nwVia(d, n))).join('')}</div>`).join('')}</div>`;
+  return `<div class="nwrc scroll">${[...m].sort((a, b) => b[1].length - a[1].length).map(([r, l]) => `<div class="nwq"><div class="cap">${esc(r)}</div>${l.map((n) => nwRow(c, n, nwVia(d, n))).join('')}</div>`).join('')}</div>`;
 }
 
 PAGES.network = {
